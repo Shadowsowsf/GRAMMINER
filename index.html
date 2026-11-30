@@ -6,31 +6,22 @@
   <title>Gram Miner</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; user-select: none; }
-    body { background: #0d1117; color: #fff; padding: 14px; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; user-select: none; }
+    body { background: #0d1117; color: #fff; padding: 14px; max-width: 480px; margin: 0 auto; }
     .card { background: #161b22; border-radius: 16px; padding: 14px; margin-bottom: 12px; border: 1px solid #21262d; }
     .row { display: flex; justify-content: space-between; align-items: center; }
     .sub { color: #8b949e; font-size: 12px; }
-    .balance { font-size: 30px; font-weight: 700; margin-top: 4px; }
+    .balance { font-size: 32px; font-weight: 700; }
     .miner-grid { display: flex; gap: 12px; align-items: center; margin-top: 12px; }
     .fan-col { flex: 0 0 110px; text-align: center; }
     .chart-col { flex: 1; min-width: 0; }
-    .fan {
-      width: 96px; height: 96px; border-radius: 50%; margin: 0 auto 8px;
-      background: radial-gradient(circle, #30363d 22%, #0d1117 75%);
-      border: 3px solid #30363d; display: flex; align-items: center; justify-content: center;
-      font-size: 34px; cursor: pointer;
-      animation: spin 2.5s linear infinite; transition: transform 0.08s, border-color 0.2s;
-    }
-    .fan:active { transform: scale(0.92); border-color: #58a6ff; }
-    @keyframes spin { 100% { transform: rotate(360deg); } }
+    .fan { width: 100px; height: 100px; border-radius: 50%; margin: 0 auto 8px; background: #1f242c; border: 3px solid #30363d; display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; }
+    .fan:active { border-color: #58a6ff; }
+    .fan-blades { width: 78px; height: 78px; pointer-events: none; }
     canvas { width: 100%; height: 90px; background: #0d1117; border-radius: 10px; border: 1px solid #21262d; display: block; }
     .rate-box { margin-top: 6px; font-size: 12px; color: #58a6ff; text-align: right; font-weight: 600; }
     .log-list { margin-top: 8px; max-height: 150px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
-    .log-item {
-      display: flex; justify-content: space-between; font-family: monospace; font-size: 12px;
-      background: #0d1117; padding: 8px 10px; border-radius: 8px; border: 1px solid #21262d;
-    }
+    .log-item { display: flex; justify-content: space-between; font-family: monospace; font-size: 12px; background: #0d1117; padding: 8px 10px; border-radius: 8px; border: 1px solid #21262d; }
     .log-plus { color: #3fb950; font-weight: bold; }
   </style>
 </head>
@@ -40,13 +31,27 @@
     <span class="sub" id="user-handle">@username</span>
   </div>
   <div class="card">
-    <div class="sub">Игровой баланс</div>
-    <div class="balance"><span id="balance">0.000000</span> <span style="font-size: 15px; color: #8b949e;">PTS</span></div>
+    <div class="balance"><span id="balance">0.000000</span> <span style="font-size: 16px; color: #8b949e;">GRAM</span></div>
   </div>
   <div class="card">
     <div class="row"><strong>Кластер PPS+</strong><span class="sub" style="color: #3fb950;">● Активен</span></div>
     <div class="miner-grid">
-      <div class="fan-col"><div class="fan" id="fan-btn">💠</div><div class="sub">✦ Тапай по кулеру</div></div>
+      <div class="fan-col">
+        <div class="fan" id="fan-btn">
+          <svg class="fan-blades" id="fan-blades" viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="14" fill="#58a6ff" />
+            <path d="M50 36 C42 15, 62 10, 66 32 Z" fill="#8b949e"/>
+            <path d="M50 36 C42 15, 62 10, 66 32 Z" fill="#8b949e" transform="rotate(51.4 50 50)"/>
+            <path d="M50 36 C42 15, 62 10, 66 32 Z" fill="#8b949e" transform="rotate(102.8 50 50)"/>
+            <path d="M50 36 C42 15, 62 10, 66 32 Z" fill="#8b949e" transform="rotate(154.2 50 50)"/>
+            <path d="M50 36 C42 15, 62 10, 66 32 Z" fill="#8b949e" transform="rotate(205.6 50 50)"/>
+            <path d="M50 36 C42 15, 62 10, 66 32 Z" fill="#8b949e" transform="rotate(257 50 50)"/>
+            <path d="M50 36 C42 15, 62 10, 66 32 Z" fill="#8b949e" transform="rotate(308.4 50 50)"/>
+            <circle cx="50" cy="50" r="7" fill="#0d1117" />
+          </svg>
+        </div>
+        <div class="sub">✦ Тапай по кулеру</div>
+      </div>
       <div class="chart-col">
         <div class="row" style="margin-bottom: 4px;"><span class="sub">Трафик нажатий</span><span class="sub" id="cps-label">0 клик/с</span></div>
         <canvas id="traffic-chart" width="220" height="90"></canvas>
@@ -59,20 +64,30 @@
     <div class="log-list" id="log-list"><div class="sub" style="text-align: center; padding: 12px;">Нажми на вентилятор...</div></div>
   </div>
   <script>
-    const tg = window.Telegram?.WebApp;
+    const tg = window.Telegram && window.Telegram.WebApp;
     if (tg) {
       tg.expand();
-      const user = tg.initDataUnsafe?.user;
+      const user = tg.initDataUnsafe && tg.initDataUnsafe.user;
       if (user) {
         document.getElementById('user-name').textContent = user.first_name;
         document.getElementById('user-handle').textContent = user.username ? '@' + user.username : '';
       }
     }
     let balance = 0, clicksInCurrentSec = 0, logCount = 0;
-    const basePassivePerSec = 0.000025, tapReward = 0.000500;
+    let basePassivePerSec = 0.000025, tapReward = 0.000500;
     const chartData = new Array(20).fill(0);
     const canvas = document.getElementById('traffic-chart');
     const ctx = canvas.getContext('2d');
+
+    let angle = 0, spinSpeed = 2;
+    const blades = document.getElementById('fan-blades');
+    function animateFan() {
+      angle = (angle + spinSpeed) % 360;
+      blades.style.transform = rotate(${angle}deg);
+      if (spinSpeed > 2) spinSpeed *= 0.96;
+      requestAnimationFrame(animateFan);
+    }
+    animateFan();
 
     function drawChart() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -95,7 +110,7 @@
       const hash = 'EQ' + Math.random().toString(36).substring(2, 10).toUpperCase() + '...Y0';
       const item = document.createElement('div');
       item.className = 'log-item';
-      item.innerHTML = <span>✓ ${hash}</span><span class="log-plus">+${amount.toFixed(6)} PTS</span>;
+      item.innerHTML = <span>✓ ${hash}</span><span class="log-plus">+${amount.toFixed(6)} GRAM</span>;
       list.prepend(item);
       if (list.children.length > 15) list.lastChild.remove();
     }
@@ -106,9 +121,11 @@
       document.getElementById('per-day').textContent = (speed * 86400).toFixed(2);
     }
 
-    document.getElementById('fan-btn').addEventListener('pointerdown', () => {
+    document.getElementById('fan-btn').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
       balance += tapReward; clicksInCurrentSec++;
-      if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+      spinSpeed = Math.min(28, spinSpeed + 5);
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
       addLogEntry(tapReward);
       updateStats(basePassivePerSec + (clicksInCurrentSec * tapReward));
     });
