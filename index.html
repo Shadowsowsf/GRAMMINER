@@ -7,28 +7,34 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; user-select: none; }
-    body { background: #090b0e; color: #fff; padding: 12px 12px 78px; max-width: 480px; margin: 0 auto; }
+    html { background: #050608; }
+    body { background: #090b0e; color: #fff; padding: 14px 14px 80px; max-width: 440px; min-height: 100vh; margin: 0 auto; border-left: 1px solid #161a22; border-right: 1px solid #161a22; }
     .card { background: #12151c; border-radius: 18px; padding: 14px; margin-bottom: 10px; border: 1px solid #1e232e; }
     .row { display: flex; justify-content: space-between; align-items: center; }
     .sub { color: #7a8291; font-size: 12px; }
     .pill { background: #1a1f2b; border: 1px solid #283040; border-radius: 20px; padding: 5px 11px; font-size: 12px; color: #d1d5db; display: inline-flex; align-items: center; gap: 5px; }
     .pill-blue { background: #132238; border-color: #1e3a5f; color: #58a6ff; }
-    .balance { font-size: 32px; font-weight: 800; letter-spacing: -0.5px; margin-top: 2px; }
-    .miner-grid { display: flex; gap: 12px; align-items: center; margin-top: 12px; }
+    .balance { font-size: 32px; font-weight: 800; letter-spacing: -0.5px; }
+    .miner-grid { display: flex; gap: 10px; align-items: center; margin-top: 12px; }
     .fan-col { flex: 0 0 112px; text-align: center; }
     .chart-col { flex: 1; min-width: 0; }
-    .fan { width: 104px; height: 104px; border-radius: 50%; margin: 0 auto 8px; background: radial-gradient(circle, #080a0d 45%, #1c212b 100%); border: 4px solid #262c38; box-shadow: inset 0 0 16px #000; display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; }
+    .fan { width: 106px; height: 106px; border-radius: 50%; margin: 0 auto 7px; background: radial-gradient(circle, #06080b 45%, #171c24 100%); border: 3px solid #252b36; box-shadow: inset 0 0 18px #000, 0 0 12px rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; }
     .fan:active { border-color: #eab308; }
-    .fan-blades { width: 90px; height: 90px; pointer-events: none; animation: spin 1.8s linear infinite; }
+    .fan-blades { width: 96px; height: 96px; pointer-events: none; animation: spin 1.8s linear infinite; }
     @keyframes spin { 100% { transform: rotate(360deg); } }
-    canvas { width: 100%; height: 86px; background: #0d1015; border-radius: 10px; border: 1px solid #1e232e; display: block; }
+    .boost-btn { background: #13253a; border: 1px solid #1d3b5c; color: #58a6ff; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 12px; margin-top: 5px; cursor: pointer; }
+    .boost-btn.on { background: #422006; border-color: #eab308; color: #facc15; }
+    .chart-wrap { display: flex; align-items: center; gap: 5px; }
+    canvas { flex: 1; min-width: 0; height: 86px; background: #0d1015; border-radius: 10px; border: 1px solid #1e232e; display: block; }
+    .y-axis { display: flex; flex-direction: column; justify-content: space-between; height: 82px; font-size: 10px; color: #6e7681; font-family: monospace; }
     .hw-bar { background: #0d1015; border: 1px solid #1e232e; border-radius: 10px; padding: 7px 10px; font-family: monospace; font-size: 11px; color: #8b949e; text-align: center; margin-top: 10px; }
-    .log-list { margin-top: 8px; max-height: 135px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; }
+    .log-list { margin-top: 8px; max-height: 135px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; transition: max-height 0.2s; }
+    .log-list.expanded { max-height: 290px; }
     .log-item { display: flex; justify-content: space-between; font-family: monospace; font-size: 12px; background: #0d1015; padding: 7px 10px; border-radius: 8px; color: #6e7681; }
     .log-hit { color: #3fb950; font-weight: 600; border: 1px solid rgba(63,185,80,0.2); }
     .btn { width: 100%; padding: 11px; border: none; border-radius: 12px; background: #eab308; color: #090b0e; font-weight: 700; font-size: 14px; cursor: pointer; margin-top: 10px; }
     .btn:disabled { background: #1e232e; color: #6e7681; }
-    .tab-bar { position: fixed; bottom: 0; left: 0; right: 0; max-width: 480px; margin: 0 auto; background: #12151c; border-top: 1px solid #1e232e; display: flex; justify-content: space-around; padding: 8px 4px; z-index: 99; }
+    .tab-bar { position: fixed; bottom: 0; left: 0; right: 0; max-width: 440px; margin: 0 auto; background: #12151c; border-top: 1px solid #1e232e; border-left: 1px solid #161a22; border-right: 1px solid #161a22; display: flex; justify-content: space-around; padding: 8px 4px; z-index: 99; }
     .tab-btn { background: none; border: none; color: #7a8291; font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; flex: 1; }
     .tab-btn.active { color: #eab308; font-weight: 700; }
     .tab-icon { font-size: 18px; }
@@ -39,53 +45,64 @@
 <body>
   <div class="row" style="margin-bottom: 10px;">
     <div style="display:flex;align-items:center;gap:8px;">
-      <div style="width:34px;height:34px;border-radius:50%;background:#1e232e;display:flex;align-items:center;justify-content:center;font-weight:700;color:#eab308;" id="avatar-let">G</div>
+      <div style="width:36px;height:36px;border-radius:50%;background:#1e232e;border:1px solid #2d3545;display:flex;align-items:center;justify-content:center;font-weight:800;color:#eab308;" id="avatar-let">G</div>
       <div><div style="font-weight:700;font-size:14px;" id="user-name">Игрок</div><div class="sub" id="user-handle">@username</div></div>
     </div>
     <div style="display:flex;gap:6px;">
-      <span class="pill">⚙ Классик</span>
-      <span class="pill">🖥 <b id="top-lvl">1</b></span>
+      <span class="pill"><span style="color:#58a6ff;">⚙</span> Классик</span>
+      <span class="pill"><span style="color:#58a6ff;">🖥</span> <b id="top-lvl">1</b></span>
     </div>
   </div>
 
   <div class="card">
-    <div class="row"><span class="sub">Баланс</span><span class="sub" style="color:#d1d5db;">≈ $<span id="usd-bal">0.00</span></span></div>
-    <div class="row" style="align-items:baseline;">
-      <div class="balance"><span id="balance">0.000000</span> <span style="font-size:15px;color:#7a8291;font-weight:600;">GRAM</span></div>
-      <span class="pill" style="font-size:11px;padding:3px 8px;">$0.99 / GRAM</span>
-    </div>
+    <div class="sub" style="margin-bottom:2px;">Баланс</div>
+    <div class="balance"><span id="balance">0.000000</span> <span style="font-size:15px;color:#7a8291;font-weight:600;">GRAM</span></div>
   </div>
 
   <div id="scr-mine" class="screen active">
     <div class="card">
       <div class="row">
-        <div style="display:flex;align-items:center;gap:8px;"><strong style="font-size:15px;">Кластер PPS+</strong><span class="pill pill-blue" style="padding:2px 8px;font-size:11px;">Активен</span></div>
-        <div style="text-align:right;font-size:11px;"><b id="kkeys">2 024</b> <span class="sub">kKeys/s</span> · <span style="color:#58a6ff;" id="ghs">73.5 GH/s</span></div>
+        <div style="display:flex;align-items:center;gap:8px;"><strong style="font-size:15px;">Кластер PPS+</strong><span class="pill pill-blue" style="padding:2px 9px;font-size:11px;">Активен</span></div>
+        <div style="text-align:right;font-size:11px;"><b>2 024</b> <span class="sub">kKeys/s</span> · <span style="color:#58a6ff;" id="ghs">73.5 GH/s</span></div>
       </div>
       <div class="miner-grid">
         <div class="fan-col">
           <div class="fan" id="fan-btn">
             <svg class="fan-blades" id="fan-blades" viewBox="0 0 100 100">
-              <defs><linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#3d4452"/><stop offset="55%" stop-color="#191d24"/><stop offset="100%" stop-color="#080a0d"/></linearGradient></defs>
-              <path d="M50 50 C43 25, 55 7, 73 14 C65 30, 58 40, 50 50 Z" fill="url(#bg)" stroke="#4b5563" stroke-width="0.7"/>
-              <path d="M50 50 C43 25, 55 7, 73 14 C65 30, 58 40, 50 50 Z" fill="url(#bg)" stroke="#4b5563" stroke-width="0.7" transform="rotate(45 50 50)"/>
-              <path d="M50 50 C43 25, 55 7, 73 14 C65 30, 58 40, 50 50 Z" fill="url(#bg)" stroke="#4b5563" stroke-width="0.7" transform="rotate(90 50 50)"/>
-              <path d="M50 50 C43 25, 55 7, 73 14 C65 30, 58 40, 50 50 Z" fill="url(#bg)" stroke="#4b5563" stroke-width="0.7" transform="rotate(135 50 50)"/>
-              <path d="M50 50 C43 25, 55 7, 73 14 C65 30, 58 40, 50 50 Z" fill="url(#bg)" stroke="#4b5563" stroke-width="0.7" transform="rotate(180 50 50)"/>
-              <path d="M50 50 C43 25, 55 7, 73 14 C65 30, 58 40, 50 50 Z" fill="url(#bg)" stroke="#4b5563" stroke-width="0.7" transform="rotate(225 50 50)"/>
-              <path d="M50 50 C43 25, 55 7, 73 14 C65 30, 58 40, 50 50 Z" fill="url(#bg)" stroke="#4b5563" stroke-width="0.7" transform="rotate(270 50 50)"/>
-              <path d="M50 50 C43 25, 55 7, 73 14 C65 30, 58 40, 50 50 Z" fill="url(#bg)" stroke="#4b5563" stroke-width="0.7" transform="rotate(315 50 50)"/>
-              <circle cx="50" cy="50" r="15" fill="#12151c" stroke="#374151" stroke-width="2"/>
-              <polygon points="50,42 57,50 50,58 43,50" fill="#e5e7eb"/>
-              <circle cx="50" cy="50" r="2.5" fill="#12151c"/>
+              <defs>
+                <radialGradient id="hubGrad" cx="40%" cy="35%" r="65%">
+                  <stop offset="0%" stop-color="#f8fafc"/>
+                  <stop offset="65%" stop-color="#cbd5e1"/>
+                  <stop offset="100%" stop-color="#64748b"/>
+                </radialGradient>
+                <linearGradient id="bladeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#334155"/>
+                  <stop offset="50%" stop-color="#1e293b"/>
+                  <stop offset="100%" stop-color="#090d16"/>
+                </linearGradient>
+              </defs>
+              <circle cx="50" cy="50" r="46" fill="none" stroke="#1e293b" stroke-width="2"/>
+              <path d="M50 50 C34 32, 38 8, 66 10 C64 26, 58 38, 50 50 Z" fill="url(#bladeGrad)"/>
+              <path d="M50 50 C34 32, 38 8, 66 10 C64 26, 58 38, 50 50 Z" fill="url(#bladeGrad)" transform="rotate(51.4 50 50)"/>
+              <path d="M50 50 C34 32, 38 8, 66 10 C64 26, 58 38, 50 50 Z" fill="url(#bladeGrad)" transform="rotate(102.8 50 50)"/>
+              <path d="M50 50 C34 32, 38 8, 66 10 C64 26, 58 38, 50 50 Z" fill="url(#bladeGrad)" transform="rotate(154.2 50 50)"/>
+              <path d="M50 50 C34 32, 38 8, 66 10 C64 26, 58 38, 50 50 Z" fill="url(#bladeGrad)" transform="rotate(205.6 50 50)"/>
+              <path d="M50 50 C34 32, 38 8, 66 10 C64 26, 58 38, 50 50 Z" fill="url(#bladeGrad)" transform="rotate(257 50 50)"/>
+              <path d="M50 50 C34 32, 38 8, 66 10 C64 26, 58 38, 50 50 Z" fill="url(#bladeGrad)" transform="rotate(308.4 50 50)"/>
+              <circle cx="50" cy="50" r="16" fill="url(#hubGrad)" stroke="#0f172a" stroke-width="1.5"/>
+              <polygon points="50,41 58,48 50,60 42,48" fill="#0f172a"/>
+              <polygon points="50,43 56,48 50,51 44,48" fill="#334155"/>
             </svg>
           </div>
           <div class="sub">✦ Тапай</div>
           <button class="boost-btn" id="boost-btn" onclick="toggleBoost()">⚡ Boost x1.5</button>
         </div>
         <div class="chart-col">
-          <div class="row" style="margin-bottom:4px;font-size:11px;"><span class="sub">Воркеры: <b style="color:#fff;" id="workers">3 660</b></span><span style="color:#58a6ff;" id="mkeys">1959 MKeys/s</span></div>
-          <canvas id="traffic-chart" width="210" height="86"></canvas>
+          <div class="row" style="margin-bottom:4px;font-size:11px;"><span class="sub">Воркеры: <b style="color:#fff;">3 660</b></span><span style="color:#58a6ff;" id="mkeys">1959 MKeys/s</span></div>
+          <div class="chart-wrap">
+            <canvas id="traffic-chart" width="180" height="86"></canvas>
+            <div class="y-axis"><span>2070</span><span>1932</span><span>1793</span></div>
+          </div>
           <div style="margin-top:5px;font-size:11px;text-align:right;"><span style="color:#58a6ff;">+<span id="per-hour">0.0133</span> GRAM/ч</span> <span class="sub">~<span id="per-day">0.32</span> / сут</span></div>
         </div>
       </div>
@@ -94,7 +111,7 @@
     <div class="card">
       <div class="row">
         <div style="display:flex;align-items:center;gap:6px;"><span style="color:#eab308;">●</span><strong style="font-size:13px;">Сканер адресов</strong><span class="pill" style="padding:1px 7px;font-size:11px;color:#58a6ff;" id="hit-badge">0</span></div>
-        <span class="pill pill-blue" style="padding:2px 9px;font-size:11px;">Развернуть ▾</span>
+        <span class="pill pill-blue" style="padding:2px 9px;font-size:11px;cursor:pointer;" id="exp-btn" onclick="toggleLog()">Развернуть ▾</span>
       </div>
       <div class="row" style="margin-top:6px;"><span class="sub">Найдено в сессии: <b style="color:#fff;" id="log-count">0</b> совп.</span><span class="sub">пул -15%</span></div>
       <div class="log-list" id="log-list"></div>
@@ -102,14 +119,14 @@
   </div>
 
   <div id="scr-servers" class="screen">
-    <div class="card"><strong>Конфигурации серверов</strong><p class="sub" style="margin-top:4px;">Улучшай мощность кластера за накопленные игровые очки GRAM.</p></div>
+    <div class="card"><strong>Игровые серверы (Telegram Stars)</strong><p class="sub" style="margin-top:4px;">Увеличивает пассивный прирост игровых очков и награду за клик.</p></div>
     <div id="servers-list"></div>
   </div>
 
   <div id="scr-friends" class="screen">
     <div class="card">
-      <strong>Реферальная программа</strong>
-      <p class="sub" style="margin-top:6px;">Приглашай друзей в Gram Miner и получай игровые бонусы за их активность.</p>
+      <strong>Пригласить друзей</strong>
+      <p class="sub" style="margin-top:6px;">Поделись ссылкой с друзьями, чтобы соревноваться в рейтинге кликера.</p>
       <div style="background:#0d1015;padding:10px;border-radius:10px;font-family:monospace;font-size:12px;margin-top:10px;border:1px solid #283040;word-break:break-all;" id="ref-link">https://t.me</div>
       <button class="btn" onclick="copyRef()">Скопировать ссылку</button>
     </div>
@@ -118,8 +135,55 @@
   <div id="scr-withdraw" class="screen">
     <div class="card">
       <strong>Игровой кошелек GRAM</strong>
-      <p class="sub" style="margin-top:6px;">Доступно: <b style="color:#fff;" id="w-bal">0.000000 GRAM</b> (≈ $<span id="w-usd">0.00</span>)</p>
-      <p class="sub" style="margin-top:8px;line-height:1.4;">Приложение работает в формате игрового симулятора: монеты GRAM используются для апгрейда серверов и участия в рейтинге игроков.</p>
+      <p class="sub" style="margin-top:6px;">Текущий счет: <b style="color:#fff;" id="w-bal">0.000000 GRAM</b></p>
+      <p class="sub" style="margin-top:8px;line-height:1.4;">Примечание: приложение работает в режиме игрового симулятора. Все очки GRAM являются внутриигровыми и используются исключительно для игрового прогресса и таблицы лидеров.</p>
+    </div>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="openTab('mine', this)"><span class="tab-icon">⚡</span><span>Майнинг</span></button>
+    <button class="tab-btn" onclick="openTab('servers', this)"><span class="tab-icon">🖥</span><span>Серверы</span></button>
+    <button class="tab-btn" onclick="openTab('friends', this)"><span class="tab-icon">👥</span><span>Друзья</span></button>
+    <button class="tab-btn" onclick="openTab('withdraw', this)"><span class="tab-icon">👛</span><span>Вывод</span></button>
+  </div>
+  <div class="chart-wrap">
+            <canvas id="traffic-chart" width="180" height="86"></canvas>
+            <div class="y-axis"><span>2070</span><span>1932</span><span>1793</span></div>
+          </div>
+          <div style="margin-top:5px;font-size:11px;text-align:right;"><span style="color:#58a6ff;">+<span id="per-hour">0.0133</span> GRAM/ч</span> <span class="sub">~<span id="per-day">0.32</span> / сут</span></div>
+        </div>
+      </div>
+      <div class="hw-bar" id="hw-spec">1 vCPU / 2 GB · EPYC 7543 · <span style="color:#58a6ff;">13 ms</span> · NL-AMS</div>
+    </div>
+    <div class="card">
+      <div class="row">
+        <div style="display:flex;align-items:center;gap:6px;"><span style="color:#eab308;">●</span><strong style="font-size:13px;">Сканер адресов</strong><span class="pill" style="padding:1px 7px;font-size:11px;color:#58a6ff;" id="hit-badge">0</span></div>
+        <span class="pill pill-blue" style="padding:2px 9px;font-size:11px;cursor:pointer;" id="exp-btn" onclick="toggleLog()">Развернуть ▾</span>
+      </div>
+      <div class="row" style="margin-top:6px;"><span class="sub">Найдено в сессии: <b style="color:#fff;" id="log-count">0</b> совп.</span><span class="sub">пул -15%</span></div>
+      <div class="log-list" id="log-list"></div>
+    </div>
+  </div>
+
+  <div id="scr-servers" class="screen">
+    <div class="card"><strong>Игровые серверы (Telegram Stars)</strong><p class="sub" style="margin-top:4px;">Увеличивает пассивный прирост игровых очков и награду за клик.</p></div>
+    <div id="servers-list"></div>
+  </div>
+
+  <div id="scr-friends" class="screen">
+    <div class="card">
+      <strong>Пригласить друзей</strong>
+      <p class="sub" style="margin-top:6px;">Поделись ссылкой с друзьями, чтобы соревноваться в рейтинге кликера.</p>
+      <div style="background:#0d1015;padding:10px;border-radius:10px;font-family:monospace;font-size:12px;margin-top:10px;border:1px solid #283040;word-break:break-all;" id="ref-link">https://t.me</div>
+      <button class="btn" onclick="copyRef()">Скопировать ссылку</button>
+    </div>
+  </div>
+
+  <div id="scr-withdraw" class="screen">
+    <div class="card">
+      <strong>Игровой кошелек GRAM</strong>
+      <p class="sub" style="margin-top:6px;">Текущий счет: <b style="color:#fff;" id="w-bal">0.000000 GRAM</b></p>
+      <p class="sub" style="margin-top:8px;line-height:1.4;">Примечание: приложение работает в режиме игрового симулятора. Все очки GRAM являются внутриигровыми и используются исключительно для игрового прогресса и таблицы лидеров.</p>
     </div>
   </div>
 
@@ -143,157 +207,170 @@
     }
 
     var servers = [
-      { lvl: 1, name: '1 vCPU / 2 GB · EPYC 7543', day: 0.32, tap: 0.000500, cost: 0, ghs: '73.5 GH/s' },
-      { lvl: 2, name: '2 vCPU / 4 GB · EPYC 7763', day: 1.10, tap: 0.001200, cost: 0.15, ghs: '210.4 GH/s' },
-      { lvl: 3, name: '4 vCPU / 8 GB · Threadripper', day: 2.20, tap: 0.002500, cost: 0.80, ghs: '540.0 GH/s' },
-      { lvl: 4, name: '8 vCPU / 32 GB · Cluster Pro', day: 6.50, tap: 0.006000, cost: 3.50, ghs: '1.42 TH/s' }
+      { lvl: 1, name: '1 vCPU / 2 GB · EPYC 7543', day: 0.32, tap: 0.000050, stars: 0, ghs: '73.5 GH/s', inv: '' },
+      { lvl: 2, name: '2 vCPU / 4 GB · EPYC 7763', day: 1.20, tap: 0.000150, stars: 150, ghs: '210.4 GH/s', inv: '' },
+      { lvl: 3, name: '4 vCPU / 8 GB · Threadripper', day: 3.50, tap: 0.000350, stars: 300, ghs: '540.0 GH/s', inv: '' },
+      { lvl: 4, name: '8 vCPU / 16 GB · Xeon Gold', day: 8.00, tap: 0.000800, stars: 600, ghs: '1.10 TH/s', inv: '' },
+      { lvl: 5, name: '16 vCPU / 64 GB · Cluster Max', day: 25.00, tap: 0.002000, stars: 1800, ghs: '3.40 TH/s', inv: '' }
     ];
 
-    var currentLvl = 1, boostMult = 1;
-    var balance = 0, clicksInCurrentSec = 0, logCount = 0;
-    var chartData = new Array(18).fill(1950);
-    var canvas = document.getElementById('traffic-chart');
-    var ctx = canvas.getContext('2d');
-    var blades = document.getElementById('fan-blades');
+    var currentLvl = 1, boostMult = 1, balance = 0, clicks = 0, logCount = 0;
+    var saved = JSON.parse(localStorage.getItem('gram_miner_save_final') || 'null');
+    if (saved) {
+      currentLvl = saved.lvl || 1;
+      balance = saved.bal || 0;
+      var secAway = Math.max(0, (Date.now() - (saved.time || Date.now())) / 1000);
+      balance += secAway * (servers[currentLvl - 1].day / 86400);
+      document.getElementById('top-lvl').textContent = currentLvl;
+      document.getElementById('ghs').textContent = servers[currentLvl - 1].ghs;
+      document.getElementById('hw-spec').innerHTML = servers[currentLvl - 1].name + ' · <span style="color:#58a6ff;">13 ms</span> · NL-AMS';
+    }
 
-    function getPassivePerSec() { return (servers[currentLvl - 1].day * boostMult) / 86400; }
-    function getTapReward() { return servers[currentLvl - 1].tap * boostMult; }
+    function saveGame() {
+      localStorage.setItem('gram_miner_save_final', JSON.stringify({ lvl: currentLvl, bal: balance, time: Date.now() }));
+    }
+
+    var chartData = new Array(18).fill(1932);
+    var canvas = document.getElementById('traffic-chart'), ctx = canvas.getContext('2d'), blades = document.getElementById('fan-blades');
+
+    function getPass() { return (servers[currentLvl - 1].day * boostMult) / 86400; }
+    function getTap() { return servers[currentLvl - 1].tap * boostMult; }
 
     function toggleBoost() {
       boostMult = (boostMult === 1) ? 1.5 : 1;
-      var btn = document.getElementById('boost-btn');
-      btn.classList.toggle('on', boostMult > 1);
-      btn.textContent = boostMult > 1 ? '⚡ Boost x1.5 (ON)' : '⚡ Boost x1.5';
-      updateStats(getPassivePerSec());
+      var b = document.getElementById('boost-btn');
+      b.classList.toggle('on', boostMult > 1);
+      b.textContent = boostMult > 1 ? '⚡ Boost x1.5 (ON)' : '⚡ Boost x1.5';
+      updateStats(getPass());
     }
 
-    function openTab(name, btn) {
-      var scrs = document.querySelectorAll('.screen');
-      for (var i = 0; i < scrs.length; i++) scrs[i].classList.remove('active');
-      var btns = document.querySelectorAll('.tab-btn');
-      for (var i = 0; i < btns.length; i++) btns[i].classList.remove('active');
-      document.getElementById('scr-' + name).classList.add('active');
+    function toggleLog() {
+      var l = document.getElementById('log-list'), b = document.getElementById('exp-btn');
+      l.classList.toggle('expanded');
+      b.textContent = l.classList.contains('expanded') ? 'Свернуть ▴' : 'Развернуть ▾';
+    }
+
+    function openTab(n, btn) {
+      document.querySelectorAll('.screen').forEach(function(s) { s.classList.remove('active'); });
+      document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+      document.getElementById('scr-' + n).classList.add('active');
       btn.classList.add('active');
-      if (name === 'servers') renderServers();
-      if (name === 'withdraw') {
-        document.getElementById('w-bal').textContent = balance.toFixed(6) + ' GRAM';
-        document.getElementById('w-usd').textContent = (balance * 0.99).toFixed(2);
-      }
+      if (n === 'servers') renderServers();
+      if (n === 'withdraw') document.getElementById('w-bal').textContent = balance.toFixed(6) + ' GRAM';
     }
 
     function renderServers() {
       var box = document.getElementById('servers-list');
       box.innerHTML = '';
-      for (var i = 0; i < servers.length; i++) {
-        var s = servers[i];
-        var isBought = s.lvl <= currentLvl;
-        var btnText = isBought ? (s.lvl === currentLvl ? 'Активен' : 'Куплено') : 'Купить за ' + s.cost + ' GRAM';
-        var div = document.createElement('div');
-        div.className = 'card';
-        div.innerHTML = '<div class="row"><strong>' + s.name + '</strong><span class="pill">Ур. ' + s.lvl + '</span></div>' +
-          '<div class="sub" style="margin-top:6px;">Скорость: ~' + s.day.toFixed(2) + ' GRAM/сут · Тап: +' + s.tap.toFixed(6) + '</div>' +
-          '<button class="btn" ' + (isBought ? 'disabled' : '') + ' onclick="buyServer(' + s.lvl + ')">' + btnText + '</button>';
-        box.appendChild(div);
-      }
+      servers.forEach(function(s) {
+        var ok = s.lvl <= currentLvl;
+        var txt = ok ? (s.lvl === currentLvl ? 'Активен' : 'Куплено') : 'Купить за ' + s.stars + ' ⭐️';
+        box.innerHTML += '<div class="card"><div class="row"><strong>' + s.name + '</strong><span class="pill">Ур. ' + s.lvl + '</span></div>' +
+          '<div class="sub" style="margin-top:6px;">Пассив: ~' + s.day.toFixed(2) + ' GRAM/сут · Тап: +' + s.tap.toFixed(6) + ' GRAM</div>' +
+          '<button class="btn" ' + (ok ? 'disabled' : '') + ' onclick="buyStars(' + s.lvl + ')">' + txt + '</button></div>';
+      });
     }
 
-    function buyServer(lvl) {
+    function buyStars(lvl) {
       var s = servers[lvl - 1];
-      if (!s || balance < s.cost) { alert('Недостаточно GRAM!'); return; }
-      balance -= s.cost;
-      currentLvl = lvl;
-      document.getElementById('top-lvl').textContent = lvl;
-      document.getElementById('ghs').textContent = s.ghs;
-      document.getElementById('hw-spec').innerHTML = s.name + ' · <span style="color:#58a6ff;">13 ms</span> · NL-AMS';
-      updateStats(getPassivePerSec());
-      renderServers();
+      if (!s || !s.inv) {
+        alert('Оплата ' + s.stars + ' ⭐️: вставьте в код ссылку invoiceUrl от вашего бота (createInvoiceLink).');
+        return;
+      }
+      if (tg && tg.openInvoice) {
+        tg.openInvoice(s.inv, function(status) {
+          if (status === 'paid') {
+            currentLvl = lvl;
+            document.getElementById('top-lvl').textContent = lvl;
+            document.getElementById('ghs').textContent = s.ghs;
+            document.getElementById('hw-spec').innerHTML = s.name + ' · <span style="color:#58a6ff;">13 ms</span> · NL-AMS';
+            saveGame();
+            renderServers();
+          }
+        });
+      }
     }
 
     function copyRef() {
-      var txt = document.getElementById('ref-link').textContent;
-      if (navigator.clipboard) navigator.clipboard.writeText(txt);
-      alert('Скопировано: ' + txt);
+      var t = document.getElementById('ref-link').textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(t);
+      alert('Скопировано: ' + t);
     }
+
     function drawChart() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      var minVal = 1900, maxVal = 2080;
-      var stepX = canvas.width / (chartData.length - 1);
+      var step = canvas.width / (chartData.length - 1);
       ctx.beginPath(); ctx.strokeStyle = '#58a6ff'; ctx.lineWidth = 2;
-      for (var i = 0; i < chartData.length; i++) {
-        var x = i * stepX;
-        var norm = (chartData[i] - minVal) / (maxVal - minVal);
-        var y = canvas.height - norm * (canvas.height - 16) - 8;
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      }
+      chartData.forEach(function(v, i) {
+        var x = i * step, y = canvas.height - ((v - 1793) / 277) * (canvas.height - 14) - 7;
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      });
       ctx.stroke();
     }
 
-    function randAddr() {
-      var c = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-      var r = Math.random() > 0.5 ? 'EQ' : 'UQ';
-      for (var i = 0; i < 6; i++) r += c.charAt(Math.floor(Math.random() * c.length));
-      return r + '...' + c.charAt(Math.floor(Math.random() * c.length)) + 'Y0';
-    }
-
-    function addScanLine(isHit, amount) {
-      var list = document.getElementById('log-list');
-      var item = document.createElement('div');
-      if (isHit) {
+    function addLog(hit, amt) {
+      var l = document.getElementById('log-list'), d = document.createElement('div');
+      var h = 'EQ' + Math.random().toString(36).substring(2, 9).toUpperCase() + '...Y0';
+      if (hit) {
         logCount++;
         document.getElementById('log-count').textContent = logCount;
         document.getElementById('hit-badge').textContent = logCount;
-        item.className = 'log-item log-hit';
-        item.innerHTML = '<span>✓ ' + randAddr() + '</span><span>+' + amount.toFixed(6) + ' GRAM</span>';
+        d.className = 'log-item log-hit';
+        d.innerHTML = '<span>✓ ' + h + '</span><span>+' + amt.toFixed(6) + ' GRAM</span>';
       } else {
-        item.className = 'log-item';
-        item.innerHTML = '<span>' + randAddr() + '</span><span>0.00</span>';
+        d.className = 'log-item';
+        d.innerHTML = '<span>' + h + '</span><span>0.00</span>';
       }
-      list.insertBefore(item, list.firstChild);
-      if (list.children.length > 15) list.removeChild(list.lastChild);
+      l.insertBefore(d, l.firstChild);
+      if (l.children.length > 25) l.removeChild(l.lastChild);
     }
 
-    function updateStats(speed) {
+    function updateStats(sp) {
       document.getElementById('balance').textContent = balance.toFixed(6);
-      document.getElementById('usd-bal').textContent = (balance * 0.99).toFixed(2);
-      document.getElementById('per-hour').textContent = (speed * 3600).toFixed(4);
-      document.getElementById('per-day').textContent = (speed * 86400).toFixed(2);
+      document.getElementById('per-hour').textContent = (sp * 3600).toFixed(4);
+      document.getElementById('per-day').textContent = (sp * 86400).toFixed(2);
     }
 
-    var lastTapTime = 0;
+    var lastTap = 0;
     function doTap(e) {
       if (e && e.preventDefault) e.preventDefault();
       var now = Date.now();
-      if (now - lastTapTime < 40) return;
-      lastTapTime = now;
-      var rew = getTapReward();
-      balance += rew;
-      clicksInCurrentSec++;
+      if (now - lastTap < 40) return;
+      lastTap = now;
+      var r = getTap();
+      balance += r; clicks++;
       blades.style.animationDuration = '0.3s';
       if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
-      addScanLine(true, rew);
-      updateStats(getPassivePerSec() + (clicksInCurrentSec * rew));
+      addLog(true, r);
+      updateStats(getPass() + (clicks * r));
+      saveGame();
     }
 
-    var fanBtn = document.getElementById('fan-btn');
-    fanBtn.addEventListener('touchstart', doTap, false);
-    fanBtn.addEventListener('mousedown', doTap, false);
+    var fb = document.getElementById('fan-btn');
+    fb.addEventListener('touchstart', doTap, false);
+    fb.addEventListener('mousedown', doTap, false);
 
     setInterval(function() {
-      var pass = getPassivePerSec();
-      balance += pass;
-      var wave = 1930 + Math.floor(Math.random() * 80) + (clicksInCurrentSec * 15);
-      chartData.push(wave);
-      chartData.shift();
-      document.getElementById('mkeys').textContent = wave + ' MKeys/s';
-      addScanLine(false, 0);
-      updateStats(pass + (clicksInCurrentSec * getTapReward()));
+      var p = getPass();
+      balance += p;
+      var w = 1850 + Math.floor(Math.random() * 180) + (clicks * 15);
+      chartData.push(w); chartData.shift();
+      document.getElementById('mkeys').textContent = w + ' MKeys/s';
+      addLog(false, 0);
+      updateStats(p + (clicks * getTap()));
       drawChart();
-      if (clicksInCurrentSec === 0) blades.style.animationDuration = '1.8s';
-      clicksInCurrentSec = 0;
+      saveGame();
+      if (clicks === 0) blades.style.animationDuration = '1.8s';
+      clicks = 0;
     }, 1000);
 
+    window.addEventListener('beforeunload', saveGame);
+    document.addEventListener('visibilitychange', function() {
+      if (document.visibilityState === 'hidden') saveGame();
+    });
+
     drawChart();
-    updateStats(getPassivePerSec());
+    updateStats(getPass());
   </script>
 </body>
 </html>
