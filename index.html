@@ -167,12 +167,11 @@
 
     var servers = [
       { lvl: 1, name: '1 vCPU / 2 GB · EPYC 7543', day: 0.32, tap: 0.000050, stars: 0, ghs: '73.5 GH/s', inv: '' },
-      { lvl: 2, name: '2 vCPU / 4 GB · EPYC 7763', day: 1.89, tap: 0.000150, stars: 150, ghs: '210.4 GH/s', inv: '' },
-      { lvl: 3, name: '4 vCPU / 8 GB · Threadripper', day: 3.78, tap: 0.000350, stars: 300, ghs: '540.0 GH/s', inv: '' },
-      { lvl: 4, name: '8 vCPU / 16 GB · Xeon Gold', day: 7.56, tap: 0.000800, stars: 600, ghs: '1.10 TH/s', inv: '' },
-      { lvl: 5, name: '16 vCPU / 64 GB · Cluster Max', day: 22.68, tap: 0.002000, stars: 1200, ghs: '3.40 TH/s', inv: '' }
+      { lvl: 2, name: '2 vCPU / 4 GB · EPYC 7763', day: 1.89, tap: 0.000150, stars: 150, ghs: '210.4 GH/s', inv: 'https://t.me' },
+      { lvl: 3, name: '4 vCPU / 8 GB · Threadripper', day: 3.78, tap: 0.000350, stars: 300, ghs: '540.0 GH/s', inv: 'https://t.me' },
+      { lvl: 4, name: '8 vCPU / 16 GB · Xeon Gold', day: 7.56, tap: 0.000800, stars: 600, ghs: '1.10 TH/s', inv: 'https://t.me' },
+      { lvl: 5, name: '16 vCPU / 64 GB · Cluster Max', day: 22.68, tap: 0.002000, stars: 1200, ghs: '3.40 TH/s', inv: 'https://t.me' }
     ];
-
     var currentLvl = 1, boostMult = 1, balance = 0, clicks = 0, logCount = 0;
     var bonusClaimed = localStorage.getItem('gram_bonus_v19') === '1';
     var saved = JSON.parse(localStorage.getItem('gram_miner_v19') || 'null');
