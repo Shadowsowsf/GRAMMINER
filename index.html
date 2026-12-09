@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Gram Miner</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://telegram.org"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; user-select: none; }
     body { background: #060b14; color: #fff; padding: 14px 14px 80px; max-width: 480px; min-height: 100vh; margin: 0 auto; }
@@ -34,55 +34,8 @@
     .log-item { display: flex; justify-content: space-between; font-family: monospace; font-size: 12px; background: #08101d; padding: 7px 10px; border-radius: 8px; color: #5b7385; }
     .log-hit { color: #34d399; font-weight: 600; border: 1px solid rgba(52,211,153,0.25); }
     .btn { width: 100%; padding: 11px; border: none; border-radius: 12px; background: #10b981; color: #04130f; font-weight: 700; font-size: 14px; cursor: pointer; margin-top: 10px; }
-    .btn:disabled { background: #15253d; color: #5b7385; }
-    .task-row { background: #08101d; padding: 9px 12px; border-radius: 10px; border: 1px solid #15253d; }
-    .tab-bar { position: fixed; bottom: 0; left: 0; right: 0; max-width: 480px; margin: 0 auto; background: #0b1424; border-top: 1px solid #15253d; display: flex; justify-content: space-around; padding: 8px 4px; z-index: 99; }
-    .tab-btn { background: none; border: none; color: #748b9c; font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; flex: 1; }
-    .tab-btn.active { color: #10b981; font-weight: 700; }
-    .tab-icon { font-size: 18px; }
-    .screen { display: none; }
-    .screen.active { display: block; }
-  </style>
-</head>
-<body>
-  <div class="row" style="margin-bottom: 10px;">
-    <div style="display:flex;align-items:center;gap:8px;">
-      <div style="width:36px;height:36px;border-radius:50%;background:#101e33;border:1px solid #1b3152;display:flex;align-items:center;justify-content:center;font-weight:800;color:#10b981;" id="avatar-let">G</div>
-      <div><div style="font-weight:700;font-size:14px;" id="user-name">Игрок</div><div class="sub" id="user-handle">@username</div></div>
-    </div>
-    <div style="display:flex;gap:6px;">
-      <span class="pill"><span style="color:#34d399;">⚙</span> Классик</span>
-      <span class="pill"><span style="color:#34d399;">🖥</span> <b id="top-lvl">1</b></span>
-    </div>
-  </div>
 
-  <div class="card">
-    <div class="sub" style="margin-bottom:2px;">Баланс</div>
-    <div class="balance"><span id="balance">0.000000</span> <span style="font-size:15px;color:#748b9c;font-weight:600;">GRAM</span></div>
-  </div>
-
-  <div id="scr-mine" class="screen active">
-    <div class="card">
-      <div class="row">
-        <div style="display:flex;align-items:center;gap:8px;"><strong style="font-size:15px;">Кластер PPS+</strong><span class="pill pill-em" style="padding:2px 9px;font-size:11px;">Активен</span></div>
-        <div style="text-align:right;font-size:11px;"><b>2 024</b> <span class="sub">kKeys/s</span> · <span style="color:#34d399;" id="ghs">73.5 GH/s</span></div>
-      </div>
-      <div class="miner-grid">
-        <div class="fan-col">
-          <div class="fan" id="fan-btn">
-            <svg class="fan-blades" id="fan-blades" viewBox="0 0 100 100">
-              <defs>
-                <radialGradient id="hubGrad" cx="40%" cy="35%" r="65%"><stop offset="0%" stop-color="#ecfdf5"/><stop offset="65%" stop-color="#a7f3d0"/><stop offset="100%" stop-color="#059669"/></radialGradient>
-                <linearGradient id="bladeGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#1e3a5f"/><stop offset="50%" stop-color="#0f213a"/><stop offset="100%" stop-color="#04080f"/></linearGradient>
-              </defs>
-              <circle cx="50" cy="50" r="46" fill="none" stroke="#15253d" stroke-width="2"/>
-              <path d="M50 50 C34 32, 38 8, 66 10 C64 26, 58 38, 50 50 Z" fill="url(#bladeGrad)"/>
-              <path d="M50 50 C34 32, 38 8, 66 10 C64 26, 58 38, 50 50 Z" fill="url(#bladeGrad)" transform="rotate(51.4 50 50)"/>
-              <path d="M50 50 C34 32, 38 8, 66 10 C64 26, 58 38, 50 50 Z" fill="url(#bladeGrad)" transform="rotate(102.8 50 50)"/>
-              <path d="M50 50 C34 32, 38 8, 66 10 C64 26, 58 38, 50 50 Z" fill="url(#bladeGrad)" transform="rotate(154.2 50 50)"/>
-              <path d="M50 50 C34 32, 38 8, 66 10 C64 26, 58 38, 50 50 Z" fill="url(#bladeGrad)" transform="rotate(205.6 50 50)"/>
-              <path d="M50 50 C34 32, 38 8, 66 10 C64 26, 58 38, 50 50 Z" fill="url(#bladeGrad)" transform="rotate(257 50 50)"/>
-              <path d="M50 50 C34 32, 38 8, 66 10 C64 26, 58 38, 50 50 Z" fill="url(#bladeGrad)" transform="rotate(308.4 50 50)"/>
+<path d="M50 50 C34 32, 38 8, 66 10 C64 26, 58 38, 50 50 Z" fill="url(#bladeGrad)" transform="rotate(308.4 50 50)"/>
               <circle cx="50" cy="50" r="16" fill="url(#hubGrad)" stroke="#064e3b" stroke-width="1.5"/>
               <polygon points="50,41 58,48 50,60 42,48" fill="#064e3b"/>
               <polygon points="50,43 56,48 50,51 44,48" fill="#10b981"/>
@@ -93,7 +46,8 @@
         </div>
         <div class="chart-col">
           <div class="row" style="margin-bottom:4px;font-size:11px;"><span class="sub">Воркеры: <b style="color:#fff;">3 660</b></span><span style="color:#34d399;" id="mkeys">1959 MKeys/s</span></div>
-          <div class="chart-wrap">
+
+<div class="chart-wrap">
             <canvas id="traffic-chart" width="180" height="86"></canvas>
             <div class="y-axis"><span>2070</span><span>1932</span><span>1793</span></div>
           </div>
@@ -139,7 +93,8 @@
     <div class="card">
       <strong>Поддержка игры</strong>
       <p class="sub" style="margin-top:6px;">Игровой баланс: <b style="color:#fff;" id="w-bal">0.000000 GRAM</b></p>
-      <p class="sub" style="margin-top:8px;line-height:1.4;">Возникли вопросы по работе игры или начислению улучшений? Напиши в службу поддержки:</p>
+
+<p class="sub" style="margin-top:8px;line-height:1.4;">Возникли вопросы по работе игры или начислению улучшений? Напиши в службу поддержки:</p>
       <button class="btn" onclick="openSupport()">Написать в поддержку</button>
     </div>
   </div>
@@ -150,9 +105,10 @@
     <button class="tab-btn" onclick="openTab('friends', this)"><span class="tab-icon">👥</span><span>Друзья</span></button>
     <button class="tab-btn" onclick="openTab('support', this)"><span class="tab-icon">💬</span><span>Поддержка</span></button>
   </div>
-  <script>
-    var SUPPORT_USER = '@sueziiu';
-    var CHANNEL_USER = '@sueziiu';
+
+<script>
+    var SUPPORT_USER = 'YOUR_SUPPORT';
+    var CHANNEL_USER = 'YOUR_CHANNEL';
     var tg = window.Telegram && window.Telegram.WebApp;
     if (tg) {
       tg.expand();
@@ -171,15 +127,11 @@
       { lvl: 3, name: '4 vCPU / 8 GB · Threadripper', day: 3.78, tap: 0.000350, stars: 300, ghs: '540.0 GH/s', inv: '' },
       { lvl: 4, name: '8 vCPU / 16 GB · Xeon Gold', day: 7.56, tap: 0.000800, stars: 600, ghs: '1.10 TH/s', inv: '' },
       { lvl: 5, name: '16 vCPU / 64 GB · Cluster Max', day: 22.68, tap: 0.002000, stars: 1200, ghs: '3.40 TH/s', inv: '' }
-      { lvl: 2, name: '2 vCPU / 4 GB · EPYC 7763', day: 1.89, tap: 0.000150, stars: 150, ghs: '210.4 GH/s', inv: 'https://t.me' },
-      { lvl: 3, name: '4 vCPU / 8 GB · Threadripper', day: 3.78, tap: 0.000350, stars: 300, ghs: '540.0 GH/s', inv: 'https://t.me' },
-      { lvl: 4, name: '8 vCPU / 16 GB · Xeon Gold', day: 7.56, tap: 0.000800, stars: 600, ghs: '1.10 TH/s', inv: 'https://t.me' },
-      { lvl: 5, name: '16 vCPU / 64 GB · Cluster Max', day: 22.68, tap: 0.002000, stars: 1200, ghs: '3.40 TH/s', inv: 'https://t.me' }
     ];
 
     var currentLvl = 1, boostMult = 1, balance = 0, clicks = 0, logCount = 0;
-    var bonusClaimed = localStorage.getItem('gram_bonus_v19') === '1';
-    var saved = JSON.parse(localStorage.getItem('gram_miner_v19') || 'null');
+    var bonusClaimed = localStorage.getItem('gram_bonus_v18') === '1';
+    var saved = JSON.parse(localStorage.getItem('gram_miner_v18') || 'null');
     if (saved) {
       currentLvl = saved.lvl || 1;
       balance = saved.bal || 0;
@@ -191,7 +143,7 @@
     }
 
     function saveGame() {
-      localStorage.setItem('gram_miner_v19', JSON.stringify({ lvl: currentLvl, bal: balance, time: Date.now() }));
+      localStorage.setItem('gram_miner_v18', JSON.stringify({ lvl: currentLvl, bal: balance, time: Date.now() }));
     }
 
     var chartData = new Array(18).fill(1932);
@@ -214,7 +166,7 @@
       b.textContent = l.classList.contains('expanded') ? 'Свернуть ▴' : 'Развернуть ▾';
     }
 
-    function openTab(n, btn) {
+function openTab(n, btn) {
       document.querySelectorAll('.screen').forEach(function(s) { s.classList.remove('active'); });
       document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
       document.getElementById('scr-' + n).classList.add('active');
@@ -233,6 +185,7 @@
         btnEl.textContent = 'Бонус +0.50 GRAM получен ✅';
       }
     }
+
 function claimTaskBonus() {
       if (bonusClaimed) return;
       if (currentLvl < 2) {
@@ -240,7 +193,7 @@ function claimTaskBonus() {
         return;
       }
       bonusClaimed = true;
-      localStorage.setItem('gram_bonus_v19', '1');
+      localStorage.setItem('gram_bonus_v18', '1');
       balance += 0.50;
       saveGame();
       updateStats(getPass());
@@ -271,6 +224,7 @@ function claimTaskBonus() {
           '<button class="btn" ' + (ok ? 'disabled' : '') + ' onclick="buyStars(' + s.lvl + ')">' + txt + '</button></div>';
       });
     }
+
     function buyStars(lvl) {
       var s = servers[lvl - 1];
       if (!s || !s.inv) {
@@ -301,6 +255,130 @@ function claimTaskBonus() {
     function spawnFloat(e, amount) {
       var fb = document.getElementById('fan-btn');
       var rect = fb.getBoundingClientRect();
+      var cx = (e.touches && e.touches) ? e.touches.clientX : (e.clientX || rect.left + 53);
+      var cy = (e.touches && e.touches) ? e.touches.clientY : (e.clientY || rect.top + 53);
+      var el = document.createElement('div');
+      el.className = 'float-num';
+      el.textContent = '+' + amount.toFixed(6);
+      el.style.left = (cx - rect.left) + 'px';
+      el.style.top = (cy - rect.top - 10) + 'px';
+      fb.appendChild(el);
+      setTimeout(function() { if (el.parentNode) el.parentNode.removeChild(el); }, 750);
+    }
+
+function drawChart() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      var step = canvas.width / (chartData.length - 1);
+      ctx.beginPath(); ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2;
+      chartData.forEach(function(v, i) {
+        var x = i * step, y = canvas.height - ((v - 1793) / 277) * (canvas.height - 14) - 7;
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+
+    function addLog(hit, amt) {
+      var l = document.getElementById('log-list'), d = document.createElement('div');
+      var h = 'EQ' + Math.random().toString(36).substring(2, 9).toUpperCase() + '...Y0';
+      if (hit) {
+        logCount++;
+        document.getElementById('log-count').textContent = logCount;
+
+document.getElementById('hit-badge').textContent = logCount;
+        d.className = 'log-item log-hit';
+        d.innerHTML = '<span>✓ ' + h + '</span><span>+' + amt.toFixed(6) + ' GRAM</span>';
+      } else {
+        d.className = 'log-item';
+        d.innerHTML = '<span>' + h + '</span><span>0.00</span>';
+      }
+      l.insertBefore(d, l.firstChild);
+      if (l.children.length > 25) l.removeChild(l.lastChild);
+    }
+
+    function updateStats(sp) {
+      document.getElementById('balance').textContent = balance.toFixed(6);
+      document.getElementById('per-hour').textContent = (sp * 3600).toFixed(4);
+      document.getElementById('per-day').textContent = (sp * 86400).toFixed(2);
+    }
+
+    var lastTap = 0;
+    function doTap(e) {
+      if (e && e.preventDefault) e.preventDefault();
+      var now = Date.now();
+      if (now - lastTap < 40) return;
+      lastTap = now;
+      var r = getTap();
+      balance += r; clicks++;
+      blades.style.animationDuration = '0.3s';
+      spawnFloat(e, r);
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+      addLog(true, r);
+      updateStats(getPass() + (clicks * r));
+      saveGame();
+    }
+
+    var fb = document.getElementById('fan-btn');
+    fb.addEventListener('touchstart', doTap, false);
+    fb.addEventListener('mousedown', doTap, false);
+
+    setInterval(function() {
+      var p = getPass();
+      balance += p;
+      var w = 1850 + Math.floor(Math.random() * 180) + (clicks * 15);
+      chartData.push(w); chartData.shift();
+      document.getElementById('mkeys').textContent = w + ' MKeys/s';
+      addLog(false, 0);
+      updateStats(p + (clicks * getTap()));
+      drawChart();
+      saveGame();
+      if (clicks === 0) blades.style.animationDuration = '1.8s';
+      clicks = 0;
+    }, 1000);
+
+    window.addEventListener('beforeunload', saveGame);
+    document.addEventListener('visibilitychange', function() {
+      if (document.visibilityState === 'hidden') saveGame();
+    });
+
+    drawChart();
+
+updateStats(getPass());
+    updateTasksUI();
+  </script>
+</body>
+</html>
+
+function buyStars(lvl) {
+      var s = servers[lvl - 1];
+      if (!s || !s.inv) {
+        alert('Оплата ' + s.stars + ' ⭐️: подключите ссылку invoiceUrl от вашего бота.');
+        return;
+      }
+      if (tg && tg.openInvoice) {
+        tg.openInvoice(s.inv, function(status) {
+          if (status === 'paid') {
+            currentLvl = lvl;
+            document.getElementById('top-lvl').textContent = lvl;
+            document.getElementById('ghs').textContent = s.ghs;
+            document.getElementById('hw-spec').innerHTML = s.name + ' · <span style="color:#34d399;">13 ms</span> · NL-AMS';
+            saveGame();
+            renderServers();
+            updateTasksUI();
+          }
+        });
+      }
+    }
+
+    function copyRef() {
+      var t = document.getElementById('ref-link').textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(t);
+      alert('Скопировано: ' + t);
+    }
+
+    function spawnFloat(e, amount) {
+      var fb = document.getElementById('fan-btn');
+
+var rect = fb.getBoundingClientRect();
       var touch = (e && e.touches && e.touches.length > 0) ? e.touches.item(0) : null;
       var cx = touch ? touch.clientX : ((e && e.clientX) ? e.clientX : rect.left + 53);
       var cy = touch ? touch.clientY : ((e && e.clientY) ? e.clientY : rect.top + 53);
@@ -369,7 +447,8 @@ function claimTaskBonus() {
 
     setInterval(function() {
       var p = getPass();
-      balance += p;
+
+balance += p;
       var w = 1850 + Math.floor(Math.random() * 180) + (clicks * 15);
       chartData.push(w); chartData.shift();
       document.getElementById('mkeys').textContent = w + ' MKeys/s';
