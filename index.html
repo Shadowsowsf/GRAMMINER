@@ -34,7 +34,8 @@
     .log-item { display: flex; justify-content: space-between; font-family: monospace; font-size: 12px; background: #08101d; padding: 7px 10px; border-radius: 8px; color: #5b7385; }
     .log-hit { color: #34d399; font-weight: 600; border: 1px solid rgba(52,211,153,0.25); }
     .btn { width: 100%; padding: 11px; border: none; border-radius: 12px; background: #10b981; color: #04130f; font-weight: 700; font-size: 14px; cursor: pointer; margin-top: 10px; }
-    .btn:disabled { background: #15253d; color: #5b7385; }
+.btn:disabled { background: #15253d; color: #5b7385; }
+    .btn-out { width: auto; padding: 8px 14px; margin-top: 0; font-size: 13px; border-radius: 12px; }
     .task-row { background: #08101d; padding: 9px 12px; border-radius: 10px; border: 1px solid #15253d; }
     .tab-bar { position: fixed; bottom: 0; left: 0; right: 0; max-width: 480px; margin: 0 auto; background: #0b1424; border-top: 1px solid #15253d; display: flex; justify-content: space-around; padding: 8px 4px; z-index: 99; }
     .tab-btn { background: none; border: none; color: #748b9c; font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; flex: 1; }
@@ -57,8 +58,13 @@
   </div>
 
   <div class="card">
-    <div class="sub" style="margin-bottom:2px;">Баланс</div>
-    <div class="balance"><span id="balance">0.000000</span> <span style="font-size:15px;color:#748b9c;font-weight:600;">GRAM</span></div>
+    <div class="row">
+      <div>
+        <div class="sub" style="margin-bottom:2px;">Баланс</div>
+        <div class="balance"><span id="balance">0.000000</span> <span style="font-size:15px;color:#748b9c;font-weight:600;">GRAM</span></div>
+      </div>
+      <button class="btn btn-out" onclick="requestWithdraw()">💸 Вывод</button>
+    </div>
   </div>
 
   <div id="scr-mine" class="screen active">
@@ -93,7 +99,7 @@
         </div>
         <div class="chart-col">
           <div class="row" style="margin-bottom:4px;font-size:11px;"><span class="sub">Воркеры: <b style="color:#fff;">3 660</b></span><span style="color:#34d399;" id="mkeys">1959 MKeys/s</span></div>
-          <div class="chart-wrap">
+<div class="chart-wrap">
             <canvas id="traffic-chart" width="180" height="86"></canvas>
             <div class="y-axis"><span>2070</span><span>1932</span><span>1793</span></div>
           </div>
@@ -125,13 +131,15 @@
       <button class="btn" onclick="copyRef()">Скопировать ссылку</button>
     </div>
     <div class="card">
-      <div class="row"><strong>Бонус за задания</strong><span class="pill pill-em">+0.50 GRAM</span></div>
+      <div class="row"><strong>Условия вывода и бонус</strong><span class="pill pill-em">от 5.00 GRAM</span></div>
       <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;font-size:13px;">
-        <div class="row task-row"><span>📢 Подписаться на ТГК</span><span style="color:#34d399;font-weight:700;font-size:12px;cursor:pointer;" onclick="openChannel()">Перейти →</span></div>
+        <div class="row task-row"><span>📢 Подписаться на ТГК</span><span style="color:#34d399;font-weight:700;font-size:12px;cursor:pointer;" id="ch-status" onclick="openChannel()">Перейти →</span></div>
         <div class="row task-row"><span>👥 Пригласить 15 друзей</span><span class="sub" id="refs-status">0 / 15</span></div>
-        <div class="row task-row"><span>🖥 Купить сервер (Ур. 2+)</span><span class="sub" id="srv-status">Не выполнено</span></div>
+        <div class="row task-row"><span>🖥 Сервер (от 150 ⭐, Ур. 2+)</span><span class="sub" id="srv-status">Не выполнено</span></div>
+        <div class="row task-row"><span>💰 Баланс от 5.00 GRAM</span><span class="sub" id="bal-status">0.00 / 5.00</span></div>
       </div>
-      <button class="btn" id="bonus-btn" onclick="claimTaskBonus()">Забрать +0.50 GRAM</button>
+      <button class="btn" onclick="requestWithdraw()">💸 Вывести средства</button>
+      <button class="btn" id="bonus-btn" style="background:#101e33;color:#34d399;border:1px solid #1b3152;" onclick="claimTaskBonus()">Забрать бонус +0.50 GRAM</button>
     </div>
   </div>
 
@@ -146,22 +154,24 @@
 
   <div class="tab-bar">
     <button class="tab-btn active" onclick="openTab('mine', this)"><span class="tab-icon">⚡</span><span>Майнинг</span></button>
-    <button class="tab-btn" onclick="openTab('servers', this)"><span class="tab-icon">🖥</span><span>Серверы</span></button>
+<button class="tab-btn" onclick="openTab('servers', this)"><span class="tab-icon">🖥</span><span>Серверы</span></button>
     <button class="tab-btn" onclick="openTab('friends', this)"><span class="tab-icon">👥</span><span>Друзья</span></button>
     <button class="tab-btn" onclick="openTab('support', this)"><span class="tab-icon">💬</span><span>Поддержка</span></button>
   </div>
-  <script>
-    var SUPPORT_USER = '@sueziiu';
-    var CHANNEL_USER = '@sueziiu';
+<script>
+    var ADMIN_USER = 'sueziiu'; // Юзернейм кента (без @) для проверки вывода
+    var CHANNEL_USER = 'sueziiu'; // Юзернейм канала (без @)
     var tg = window.Telegram && window.Telegram.WebApp;
+    var tgUser = null;
+
     if (tg) {
       tg.expand();
-      var u = tg.initDataUnsafe && tg.initDataUnsafe.user;
-      if (u) {
-        document.getElementById('user-name').textContent = u.first_name;
-        document.getElementById('avatar-let').textContent = u.first_name.charAt(0).toUpperCase();
-        document.getElementById('user-handle').textContent = u.username ? '@' + u.username : '';
-        document.getElementById('ref-link').textContent = 'https://t.me' + u.id;
+      tgUser = tg.initDataUnsafe && tg.initDataUnsafe.user;
+      if (tgUser) {
+        document.getElementById('user-name').textContent = tgUser.first_name;
+        document.getElementById('avatar-let').textContent = tgUser.first_name.charAt(0).toUpperCase();
+        document.getElementById('user-handle').textContent = tgUser.username ? '@' + tgUser.username : 'ID: ' + tgUser.id;
+        document.getElementById('ref-link').textContent = 'https://t.me_' + tgUser.id;
       }
     }
 
@@ -172,9 +182,13 @@
       { lvl: 4, name: '8 vCPU / 16 GB · Xeon Gold', day: 7.56, tap: 0.000800, stars: 600, ghs: '1.10 TH/s', inv: 'https://t.me' },
       { lvl: 5, name: '16 vCPU / 64 GB · Cluster Max', day: 22.68, tap: 0.002000, stars: 1200, ghs: '3.40 TH/s', inv: 'https://t.me' }
     ];
+
     var currentLvl = 1, boostMult = 1, balance = 0, clicks = 0, logCount = 0;
+    var refCount = parseInt(localStorage.getItem('gram_refs_v19') || '0', 10);
+    var channelClicked = localStorage.getItem('gram_ch_v19') === '1';
     var bonusClaimed = localStorage.getItem('gram_bonus_v19') === '1';
     var saved = JSON.parse(localStorage.getItem('gram_miner_v19') || 'null');
+
     if (saved) {
       currentLvl = saved.lvl || 1;
       balance = saved.bal || 0;
@@ -218,19 +232,55 @@
       if (n === 'friends') updateTasksUI();
       if (n === 'support') document.getElementById('w-bal').textContent = balance.toFixed(6) + ' GRAM';
     }
-
-    function updateTasksUI() {
+function updateTasksUI() {
       var srvEl = document.getElementById('srv-status');
+      var refEl = document.getElementById('refs-status');
+      var balEl = document.getElementById('bal-status');
+      var chEl = document.getElementById('ch-status');
       var btnEl = document.getElementById('bonus-btn');
-      if (srvEl) srvEl.textContent = currentLvl >= 2 ? '✅ Выполнено' : '⏳ Ур. ' + currentLvl + '/2';
+
+      if (srvEl) srvEl.textContent = currentLvl >= 2 ? '✅ Куплен (Ур. ' + currentLvl + ')' : '❌ Нужен Ур. 2 (150 ⭐)';
+      if (refEl) refEl.textContent = (refCount >= 15 ? '✅ ' : '') + refCount + ' / 15';
+      if (balEl) balEl.textContent = (balance >= 5 ? '✅ ' : '') + balance.toFixed(2) + ' / 5.00';
+      if (chEl && channelClicked) chEl.textContent = '✅ Открыт (проверить)';
       if (btnEl && bonusClaimed) {
         btnEl.disabled = true;
         btnEl.textContent = 'Бонус +0.50 GRAM получен ✅';
       }
     }
-function claimTaskBonus() {
+
+    function requestWithdraw() {
+      updateTasksUI();
+      var errors = [];
+      if (balance < 5) errors.push('• Баланс от 5.00 GRAM (сейчас ' + balance.toFixed(2) + ')');
+      if (refCount < 15) errors.push('• Минимум 15 рефералов (сейчас ' + refCount + ' / 15)');
+      if (currentLvl < 2) errors.push('• Купить сервер за 150 ⭐ (Ур. 2+)');
+      if (!channelClicked) errors.push('• Подписаться на канал @' + CHANNEL_USER);
+
+      if (errors.length > 0) {
+        alert('❌ Условия для вывода не выполнены:\n\n' + errors.join('\n'));
+        return;
+      }
+
+      var uName = tgUser ? (tgUser.username ? '@' + tgUser.username : tgUser.first_name) : 'Неизвестно';
+      var uId = tgUser ? tgUser.id : 'Нет ID';
+      var srvInfo = servers[currentLvl - 1].name + ' (Ур. ' + currentLvl + ')';
+
+      var msg = '💸 Заявка на вывод GRAM\n\n' +
+                '👤 Игрок: ' + uName + ' (ID: ' + uId + ')\n' +
+                '💰 Баланс: ' + balance.toFixed(6) + ' GRAM\n' +
+                '👥 Рефералов: ' + refCount + ' / 15\n' +
+                '🖥 Сервер: ' + srvInfo + '\n' +
+                '📢 Канал @' + CHANNEL_USER + ': проверь подписку';
+
+      var link = 'https://t.me' + ADMIN_USER + '?text=' + encodeURIComponent(msg);
+      if (tg && tg.openTelegramLink) tg.openTelegramLink(link);
+      else window.open(link, '_blank');
+    }
+
+    function claimTaskBonus() {
       if (bonusClaimed) return;
-      if (currentLvl < 2) {
+      if (currentLvl < 2  refCount < 15  !channelClicked) {
         alert('Выполните условия: подписка на ТГК, 15 друзей и покупка сервера (Ур. 2+).');
         return;
       }
@@ -244,12 +294,15 @@ function claimTaskBonus() {
     }
 
     function openSupport() {
-      var link = 'https://t.me' + SUPPORT_USER;
+      var link = 'https://t.me' + ADMIN_USER;
       if (tg && tg.openTelegramLink) tg.openTelegramLink(link);
       else window.open(link, '_blank');
     }
 
     function openChannel() {
+      channelClicked = true;
+      localStorage.setItem('gram_ch_v19', '1');
+      updateTasksUI();
       var link = 'https://t.me' + CHANNEL_USER;
       if (tg && tg.openTelegramLink) tg.openTelegramLink(link);
       else window.open(link, '_blank');
@@ -266,10 +319,10 @@ function claimTaskBonus() {
           '<button class="btn" ' + (ok ? 'disabled' : '') + ' onclick="buyStars(' + s.lvl + ')">' + txt + '</button></div>';
       });
     }
-    function buyStars(lvl) {
+function buyStars(lvl) {
       var s = servers[lvl - 1];
-      if (!s || !s.inv) {
-        alert('Оплата ' + s.stars + ' ⭐️: подключите ссылку invoiceUrl от вашего бота.');
+      if (!s  !s.inv  s.inv === 'https://t.me') {
+        alert('Оплата ' + s.stars + ' ⭐️: вставьте рабочую ссылку invoiceUrl от вашего бота в массив servers.');
         return;
       }
       if (tg && tg.openInvoice) {
@@ -320,71 +373,3 @@ function claimTaskBonus() {
     }
 
     function addLog(hit, amt) {
-      var l = document.getElementById('log-list'), d = document.createElement('div');
-      var h = 'EQ' + Math.random().toString(36).substring(2, 9).toUpperCase() + '...Y0';
-      if (hit) {
-        logCount++;
-        document.getElementById('log-count').textContent = logCount;
-        document.getElementById('hit-badge').textContent = logCount;
-        d.className = 'log-item log-hit';
-        d.innerHTML = '<span>✓ ' + h + '</span><span>+' + amt.toFixed(6) + ' GRAM</span>';
-      } else {
-        d.className = 'log-item';
-        d.innerHTML = '<span>' + h + '</span><span>0.00</span>';
-      }
-      l.insertBefore(d, l.firstChild);
-      if (l.children.length > 25) l.removeChild(l.lastChild);
-    }
-
-    function updateStats(sp) {
-      document.getElementById('balance').textContent = balance.toFixed(6);
-      document.getElementById('per-hour').textContent = (sp * 3600).toFixed(4);
-      document.getElementById('per-day').textContent = (sp * 86400).toFixed(2);
-    }
-
-    var lastTap = 0;
-    function doTap(e) {
-      if (e && e.preventDefault) e.preventDefault();
-      var now = Date.now();
-      if (now - lastTap < 40) return;
-      lastTap = now;
-      var r = getTap();
-      balance += r; clicks++;
-      blades.style.animationDuration = '0.3s';
-      spawnFloat(e, r);
-      if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
-      addLog(true, r);
-      updateStats(getPass() + (clicks * r));
-      saveGame();
-    }
-
-    var fb = document.getElementById('fan-btn');
-    fb.addEventListener('touchstart', doTap, false);
-    fb.addEventListener('mousedown', doTap, false);
-
-    setInterval(function() {
-      var p = getPass();
-      balance += p;
-      var w = 1850 + Math.floor(Math.random() * 180) + (clicks * 15);
-      chartData.push(w); chartData.shift();
-      document.getElementById('mkeys').textContent = w + ' MKeys/s';
-      addLog(false, 0);
-      updateStats(p + (clicks * getTap()));
-      drawChart();
-      saveGame();
-      if (clicks === 0) blades.style.animationDuration = '1.8s';
-      clicks = 0;
-    }, 1000);
-
-    window.addEventListener('beforeunload', saveGame);
-    document.addEventListener('visibilitychange', function() {
-      if (document.visibilityState === 'hidden') saveGame();
-    });
-
-    drawChart();
-    updateStats(getPass());
-    updateTasksUI();
-  </script>
-</body>
-</html>
-    
