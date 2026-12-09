@@ -57,13 +57,8 @@
   </div>
 
   <div class="card">
-    <div class="row">
-      <div>
-        <div class="sub" style="margin-bottom:2px;">Баланс</div>
-        <div class="balance"><span id="balance">0.000000</span> <span style="font-size:15px;color:#748b9c;font-weight:600;">GRAM</span></div>
-      </div>
-      <button class="btn" style="width:auto;margin-top:0;padding:8px 14px;font-size:13px;" onclick="requestWithdraw()">💸 Вывод</button>
-    </div>
+    <div class="sub" style="margin-bottom:2px;">Баланс</div>
+    <div class="balance"><span id="balance">0.000000</span> <span style="font-size:15px;color:#748b9c;font-weight:600;">GRAM</span></div>
   </div>
 
   <div id="scr-mine" class="screen active">
@@ -116,7 +111,6 @@
       <div class="log-list" id="log-list"></div>
     </div>
   </div>
-
   <div id="scr-servers" class="screen">
     <div class="card"><strong>Игровые серверы (Telegram Stars)</strong><p class="sub" style="margin-top:4px;">Увеличивает пассивный прирост игровых очков и награду за клик.</p></div>
     <div id="servers-list"></div>
@@ -130,14 +124,13 @@
       <button class="btn" onclick="copyRef()">Скопировать ссылку</button>
     </div>
     <div class="card">
-      <div class="row"><strong>Бонус за задания и вывод</strong><span class="pill pill-em">+0.50 GRAM</span></div>
+      <div class="row"><strong>Бонус за задания</strong><span class="pill pill-em">+0.50 GRAM</span></div>
       <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;font-size:13px;">
         <div class="row task-row"><span>📢 Подписаться на ТГК</span><span style="color:#34d399;font-weight:700;font-size:12px;cursor:pointer;" onclick="openChannel()">Перейти →</span></div>
         <div class="row task-row"><span>👥 Пригласить 15 друзей</span><span class="sub" id="refs-status">0 / 15</span></div>
         <div class="row task-row"><span>🖥 Купить сервер (Ур. 2+)</span><span class="sub" id="srv-status">Не выполнено</span></div>
       </div>
       <button class="btn" id="bonus-btn" onclick="claimTaskBonus()">Забрать +0.50 GRAM</button>
-      <button class="btn" style="background:#101e33;color:#34d399;border:1px solid #1b3152;" onclick="requestWithdraw()">💸 Вывести (от 5 GRAM)</button>
     </div>
   </div>
 
@@ -147,7 +140,7 @@
       <p class="sub" style="margin-top:6px;">Игровой баланс: <b style="color:#fff;" id="w-bal">0.000000 GRAM</b></p>
       <p class="sub" style="margin-top:8px;line-height:1.4;">Возникли вопросы по работе игры или начислению улучшений? Напиши в службу поддержки:</p>
       <button class="btn" onclick="openSupport()">Написать в поддержку</button>
-   </div>
+    </div>
   </div>
 
   <div class="tab-bar">
@@ -194,7 +187,6 @@
     function saveGame() {
       localStorage.setItem('gram_miner_v19', JSON.stringify({ lvl: currentLvl, bal: balance, time: Date.now() }));
     }
-
     var chartData = new Array(18).fill(1932);
     var canvas = document.getElementById('traffic-chart'), ctx = canvas.getContext('2d'), blades = document.getElementById('fan-blades');
 
@@ -235,19 +227,6 @@
       }
     }
 
-    function requestWithdraw() {
-      if (balance < 5 || currentLvl < 2) {
-        alert('Для вывода нужно:\n• Баланс от 5.000000 GRAM (сейчас: ' + balance.toFixed(6) + ')\n• Сервер за 150 ⭐ (Ур. 2+, сейчас: Ур. ' + currentLvl + ')\n• 15 рефералов и подписка на канал ' + CHANNEL_USER);
-        return;
-      }
-      var u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
-      var who = u ? ((u.username ? '@' + u.username : u.first_name) + ' (ID: ' + u.id + ')') : 'Игрок';
-      var text = 'Заявка на вывод GRAM:\nИгрок: ' + who + '\nБаланс: ' + balance.toFixed(6) + ' GRAM\nСервер: Ур. ' + currentLvl + '\nПроверь подписку на ' + CHANNEL_USER + ' и 15 рефералов.';
-      var link = 'https://t.me' + SUPPORT_USER.replace('@', '') + '?text=' + encodeURIComponent(text);
-      if (tg && tg.openTelegramLink) tg.openTelegramLink(link);
-      else window.open(link, '_blank');
-    }
-
     function claimTaskBonus() {
       if (bonusClaimed) return;
       if (currentLvl < 2) {
@@ -264,13 +243,13 @@
     }
 
     function openSupport() {
-      var link = 'https://t.me' + SUPPORT_USER.replace('@', '');
+      var link = 'https://t.me' + SUPPORT_USER;
       if (tg && tg.openTelegramLink) tg.openTelegramLink(link);
       else window.open(link, '_blank');
     }
 
     function openChannel() {
-      var link = 'https://t.me' + CHANNEL_USER.replace('@', '');
+      var link = 'https://t.me' + CHANNEL_USER;
       if (tg && tg.openTelegramLink) tg.openTelegramLink(link);
       else window.open(link, '_blank');
     }
@@ -374,3 +353,37 @@
       blades.style.animationDuration = '0.3s';
       spawnFloat(e, r);
       if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+      addLog(true, r);
+      updateStats(getPass() + (clicks * r));
+      saveGame();
+    }
+
+    var fb = document.getElementById('fan-btn');
+    fb.addEventListener('touchstart', doTap, false);
+    fb.addEventListener('mousedown', doTap, false);
+
+    setInterval(function() {
+      var p = getPass();
+      balance += p;
+      var w = 1850 + Math.floor(Math.random() * 180) + (clicks * 15);
+      chartData.push(w); chartData.shift();
+      document.getElementById('mkeys').textContent = w + ' MKeys/s';
+      addLog(false, 0);
+      updateStats(p + (clicks * getTap()));
+      drawChart();
+      saveGame();
+      if (clicks === 0) blades.style.animationDuration = '1.8s';
+      clicks = 0;
+    }, 1000);
+
+    window.addEventListener('beforeunload', saveGame);
+    document.addEventListener('visibilitychange', function() {
+      if (document.visibilityState === 'hidden') saveGame();
+    });
+
+    drawChart();
+    updateStats(getPass());
+    updateTasksUI();
+  </script>
+</body>
+</html>
