@@ -1,302 +1,474 @@
+Shadowsow:
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Gram Miner</title>
+  <script src="https://telegram.org"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; user-select: none; }
+    body { background: #060b14; color: #fff; padding: 14px 14px 80px; max-width: 480px; min-height: 100vh; margin: 0 auto; }
+    .card { background: #0b1424; border-radius: 18px; padding: 14px; margin-bottom: 10px; border: 1px solid #15253d; }
+    .row { display: flex; justify-content: space-between; align-items: center; }
+    .sub { color: #748b9c; font-size: 12px; }
+    .pill { background: #101e33; border: 1px solid #1b3152; border-radius: 20px; padding: 5px 11px; font-size: 12px; color: #d1fae5; display: inline-flex; align-items: center; gap: 5px; }
+    .pill-em { background: #0a2922; border-color: #134e40; color: #34d399; }
+    .balance { font-size: 32px; font-weight: 800; letter-spacing: -0.5px; }
+    .miner-grid { display: flex; gap: 10px; align-items: center; margin-top: 12px; }
+    .fan-col { flex: 0 0 112px; text-align: center; position: relative; }
+    .chart-col { flex: 1; min-width: 0; }
+    .fan { width: 106px; height: 106px; border-radius: 50%; margin: 0 auto 7px; background: radial-gradient(circle, #04080f 45%, #0f1d33 100%); border: 3px solid #1b3152; box-shadow: inset 0 0 18px #000, 0 0 14px rgba(16,185,129,0.15); display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; position: relative; overflow: visible; }
+    .fan:active { border-color: #10b981; box-shadow: 0 0 22px rgba(16,185,129,0.5); }
+    .fan-blades { width: 96px; height: 96px; pointer-events: none; animation: spin 1.8s linear infinite; }
+    @keyframes spin { 100% { transform: rotate(360deg); } }
+    .float-num { position: absolute; color: #34d399; font-weight: 800; font-size: 14px; font-family: monospace; pointer-events: none; text-shadow: 0 2px 6px rgba(0,0,0,0.9); animation: floatUp 0.75s ease-out forwards; z-index: 50; }
+    @keyframes floatUp { 0% { opacity: 1; transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; transform: translate(-50%, -48px) scale(1.1); } }
+    .boost-btn { background: #0a2922; border: 1px solid #134e40; color: #34d399; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 12px; margin-top: 5px; cursor: pointer; }
+    .boost-btn.on { background: #10b981; border-color: #34d399; color: #04130f; }
+    .chart-wrap { display: flex; align-items: center; gap: 5px; }
+    canvas { flex: 1; min-width: 0; height: 86px; background: #08101d; border-radius: 10px; border: 1px solid #15253d; display: block; }
+    .y-axis { display: flex; flex-direction: column; justify-content: space-between; height: 82px; font-size: 10px; color: #5b7385; font-family: monospace; }
+    .hw-bar { background: #08101d; border: 1px solid #15253d; border-radius: 10px; padding: 7px 10px; font-family: monospace; font-size: 11px; color: #748b9c; text-align: center; margin-top: 10px; }
+    .log-list { margin-top: 8px; max-height: 135px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; transition: max-height 0.2s; }
+    .log-list.expanded { max-height: 290px; }
+    .log-item { display: flex; justify-content: space-between; font-family: monospace; font-size: 12px; background: #08101d; padding: 7px 10px; border-radius: 8px; color: #5b7385; }
+    .log-hit { color: #34d399; font-weight: 600; border: 1px solid rgba(52,211,153,0.25); }
+    .btn { width: 100%; padding: 11px; border: none; border-radius: 12px; background: #10b981; color: #04130f; font-weight: 700; font-size: 14px; cursor: pointer; margin-top: 10px; }
 
-import asyncio
-import html
-import logging
-import os
-import sqlite3
-import uuid
+<path d="M50 50 C34 32, 38 8, 66 10 C64 26, 58 38, 50 50 Z" fill="url(#bladeGrad)" transform="rotate(308.4 50 50)"/>
+              <circle cx="50" cy="50" r="16" fill="url(#hubGrad)" stroke="#064e3b" stroke-width="1.5"/>
+              <polygon points="50,41 58,48 50,60 42,48" fill="#064e3b"/>
+              <polygon points="50,43 56,48 50,51 44,48" fill="#10b981"/>
+            </svg>
+          </div>
+          <div class="sub">✦ Тапай</div>
+          <button class="boost-btn" id="boost-btn" onclick="toggleBoost()">⚡ Boost x1.5</button>
+        </div>
+        <div class="chart-col">
+          <div class="row" style="margin-bottom:4px;font-size:11px;"><span class="sub">Воркеры: <b style="color:#fff;">3 660</b></span><span style="color:#34d399;" id="mkeys">1959 MKeys/s</span></div>
 
-from aiogram import Bot, Dispatcher, F, Router
-from aiogram.exceptions import TelegramAPIError
-from aiogram.filters import Command, CommandStart
-from aiogram.types import (
-    CallbackQuery,
-    InlineKeyboardButton,
-    InlineKeyboardMarkup,
-    LabeledPrice,
-    Message,
-    PreCheckoutQuery,
-    SuccessfulPayment,
-    WebAppInfo,
-)
+<div class="chart-wrap">
+            <canvas id="traffic-chart" width="180" height="86"></canvas>
+            <div class="y-axis"><span>2070</span><span>1932</span><span>1793</span></div>
+          </div>
+          <div style="margin-top:5px;font-size:11px;text-align:right;"><span style="color:#34d399;">+<span id="per-hour">0.0133</span> GRAM/ч</span> <span class="sub">~<span id="per-day">0.32</span> / сут</span></div>
+        </div>
+      </div>
+      <div class="hw-bar" id="hw-spec">1 vCPU / 2 GB · EPYC 7543 · <span style="color:#34d399;">13 ms</span> · NL-AMS</div>
+    </div>
+    <div class="card">
+      <div class="row">
+        <div style="display:flex;align-items:center;gap:6px;"><span style="color:#10b981;">●</span><strong style="font-size:13px;">Сканер адресов</strong><span class="pill" style="padding:1px 7px;font-size:11px;color:#34d399;" id="hit-badge">0</span></div>
+        <span class="pill pill-em" style="padding:2px 9px;font-size:11px;cursor:pointer;" id="exp-btn" onclick="toggleLog()">Развернуть ▾</span>
+      </div>
+      <div class="row" style="margin-top:6px;"><span class="sub">Найдено в сессии: <b style="color:#fff;" id="log-count">0</b> совп.</span><span class="sub">пул -15%</span></div>
+      <div class="log-list" id="log-list"></div>
+    </div>
+  </div>
 
-logging.basicConfig(level=logging.INFO)
+  <div id="scr-servers" class="screen">
+    <div class="card"><strong>Игровые серверы (Telegram Stars)</strong><p class="sub" style="margin-top:4px;">Увеличивает пассивный прирост игровых очков и награду за клик.</p></div>
+    <div id="servers-list"></div>
+  </div>
 
-bot_token = os.getenv("BOT_TOKEN", "")
-mini_app_url = os.getenv("MINI_APP_URL", "")
-default_premium_price_stars = int(os.getenv("PREMIUM_PRICE_STARS", "100"))
-admin_ids = [
-    int(value.strip())
-    for value in os.getenv("ADMIN_IDS", "").split(",")
-    if value.strip().isdigit()
-]
+  <div id="scr-friends" class="screen">
+    <div class="card">
+      <strong>Пригласить друзей</strong>
+      <p class="sub" style="margin-top:6px;">Поделись ссылкой с друзьями и выполняй задания для получения игрового бонуса.</p>
+      <div style="background:#08101d;padding:10px;border-radius:10px;font-family:monospace;font-size:12px;margin-top:10px;border:1px solid #15253d;word-break:break-all;" id="ref-link">https://t.me</div>
+      <button class="btn" onclick="copyRef()">Скопировать ссылку</button>
+    </div>
+    <div class="card">
+      <div class="row"><strong>Бонус за задания</strong><span class="pill pill-em">+0.50 GRAM</span></div>
+      <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;font-size:13px;">
+        <div class="row task-row"><span>📢 Подписаться на ТГК</span><span style="color:#34d399;font-weight:700;font-size:12px;cursor:pointer;" onclick="openChannel()">Перейти →</span></div>
+        <div class="row task-row"><span>👥 Пригласить 15 друзей</span><span class="sub" id="refs-status">0 / 15</span></div>
+        <div class="row task-row"><span>🖥 Купить сервер (Ур. 2+)</span><span class="sub" id="srv-status">Не выполнено</span></div>
+      </div>
+      <button class="btn" id="bonus-btn" onclick="claimTaskBonus()">Забрать +0.50 GRAM</button>
+    </div>
+  </div>
 
-channel_id = "@gramminer_support"
-channel_url = "https://t.me/gramminer_support"
-db_file = "bot.sqlite3"
+  <div id="scr-support" class="screen">
+    <div class="card">
+      <strong>Поддержка игры</strong>
+      <p class="sub" style="margin-top:6px;">Игровой баланс: <b style="color:#fff;" id="w-bal">0.000000 GRAM</b></p>
 
-router = Router()
+<p class="sub" style="margin-top:8px;line-height:1.4;">Возникли вопросы по работе игры или начислению улучшений? Напиши в службу поддержки:</p>
+      <button class="btn" onclick="openSupport()">Написать в поддержку</button>
+    </div>
+  </div>
 
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="openTab('mine', this)"><span class="tab-icon">⚡</span><span>Майнинг</span></button>
+    <button class="tab-btn" onclick="openTab('servers', this)"><span class="tab-icon">🖥</span><span>Серверы</span></button>
+    <button class="tab-btn" onclick="openTab('friends', this)"><span class="tab-icon">👥</span><span>Друзья</span></button>
+    <button class="tab-btn" onclick="openTab('support', this)"><span class="tab-icon">💬</span><span>Поддержка</span></button>
+  </div>
 
-# ---------- база данных ----------
+<script>
+    var SUPPORT_USER = 'YOUR_SUPPORT';
+    var CHANNEL_USER = 'YOUR_CHANNEL';
+    var tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
+      tg.expand();
+      var u = tg.initDataUnsafe && tg.initDataUnsafe.user;
+      if (u) {
+        document.getElementById('user-name').textContent = u.first_name;
+        document.getElementById('avatar-let').textContent = u.first_name.charAt(0).toUpperCase();
+        document.getElementById('user-handle').textContent = u.username ? '@' + u.username : '';
+        document.getElementById('ref-link').textContent = 'https://t.me' + u.id;
+      }
+    }
 
-def init_db():
-    with sqlite3.connect(db_file) as db:
-        db.execute("""
-            create table if not exists premium_users (
-                user_id integer primary key,
-                paid_at text default current_timestamp
-            )
-        """)
-        db.execute("""
-            create table if not exists settings (
-                key text primary key,
-                value text not null
-            )
-        """)
-        db.execute("""
-            create table if not exists purchases (
-                payload text primary key,
-                user_id integer not null,
-                amount integer not null,
-                status text not null default 'pending',
-                charge_id text unique,
-                created_at text default current_timestamp
-            )
-        """)
-        db.execute(
-            "insert or ignore into settings (key, value) values (?, ?)",
-            ("premium_price_stars", str(default_premium_price_stars)),
-        )
+    var servers = [
+      { lvl: 1, name: '1 vCPU / 2 GB · EPYC 7543', day: 0.32, tap: 0.000050, stars: 0, ghs: '73.5 GH/s', inv: '' },
+      { lvl: 2, name: '2 vCPU / 4 GB · EPYC 7763', day: 1.89, tap: 0.000150, stars: 150, ghs: '210.4 GH/s', inv: '' },
+      { lvl: 3, name: '4 vCPU / 8 GB · Threadripper', day: 3.78, tap: 0.000350, stars: 300, ghs: '540.0 GH/s', inv: '' },
+      { lvl: 4, name: '8 vCPU / 16 GB · Xeon Gold', day: 7.56, tap: 0.000800, stars: 600, ghs: '1.10 TH/s', inv: '' },
+      { lvl: 5, name: '16 vCPU / 64 GB · Cluster Max', day: 22.68, tap: 0.002000, stars: 1200, ghs: '3.40 TH/s', inv: '' }
+    ];
 
+    var currentLvl = 1, boostMult = 1, balance = 0, clicks = 0, logCount = 0;
+    var bonusClaimed = localStorage.getItem('gram_bonus_v18') === '1';
+    var saved = JSON.parse(localStorage.getItem('gram_miner_v18') || 'null');
+    if (saved) {
+      currentLvl = saved.lvl || 1;
+      balance = saved.bal || 0;
+      var secAway = Math.max(0, (Date.now() - (saved.time || Date.now())) / 1000);
+      balance += secAway * (servers[currentLvl - 1].day / 86400);
+      document.getElementById('top-lvl').textContent = currentLvl;
+      document.getElementById('ghs').textContent = servers[currentLvl - 1].ghs;
+      document.getElementById('hw-spec').innerHTML = servers[currentLvl - 1].name + ' · <span style="color:#34d399;">13 ms</span> · NL-AMS';
+    }
 
-def get_premium_price() -> int:
-    with sqlite3.connect(db_file) as db:
-        result = db.execute(
-            "select value from settings where key = ?",
-            ("premium_price_stars",),
-        ).fetchone()
-        return int(result[0])
+    function saveGame() {
+      localStorage.setItem('gram_miner_v18', JSON.stringify({ lvl: currentLvl, bal: balance, time: Date.now() }));
+    }
 
+    var chartData = new Array(18).fill(1932);
+    var canvas = document.getElementById('traffic-chart'), ctx = canvas.getContext('2d'), blades = document.getElementById('fan-blades');
 
-def set_premium_price(price: int):
-    with sqlite3.connect(db_file) as db:
-        db.execute(
-            "insert or replace into settings (key, value) values (?, ?)",
-            ("premium_price_stars", str(price)),
-        )
+    function getPass() { return (servers[currentLvl - 1].day * boostMult) / 86400; }
+    function getTap() { return servers[currentLvl - 1].tap * boostMult; }
 
+    function toggleBoost() {
+      boostMult = (boostMult === 1) ? 1.5 : 1;
+      var b = document.getElementById('boost-btn');
+      b.classList.toggle('on', boostMult > 1);
+      b.textContent = boostMult > 1 ? '⚡ Boost x1.5 (ON)' : '⚡ Boost x1.5';
+      updateStats(getPass());
+    }
 
-def has_premium(user_id: int) -> bool:
-    with sqlite3.connect(db_file) as db:
-        result = db.execute(
-            "select 1 from premium_users where user_id = ?",
-            (user_id,),
-        ).fetchone()
-        return result is not None
+    function toggleLog() {
+      var l = document.getElementById('log-list'), b = document.getElementById('exp-btn');
+      l.classList.toggle('expanded');
+      b.textContent = l.classList.contains('expanded') ? 'Свернуть ▴' : 'Развернуть ▾';
+    }
 
+function openTab(n, btn) {
+      document.querySelectorAll('.screen').forEach(function(s) { s.classList.remove('active'); });
+      document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+      document.getElementById('scr-' + n).classList.add('active');
+      btn.classList.add('active');
+      if (n === 'servers') renderServers();
+      if (n === 'friends') updateTasksUI();
+      if (n === 'support') document.getElementById('w-bal').textContent = balance.toFixed(6) + ' GRAM';
+    }
 
-def create_purchase(payload: str, user_id: int, amount: int):
-    with sqlite3.connect(db_file) as db:
-        db.execute(
-            "insert into purchases (payload, user_id, amount) values (?, ?, ?)",
-            (payload, user_id, amount),
-        )
+    function updateTasksUI() {
+      var srvEl = document.getElementById('srv-status');
+      var btnEl = document.getElementById('bonus-btn');
+      if (srvEl) srvEl.textContent = currentLvl >= 2 ? '✅ Выполнено' : '⏳ Ур. ' + currentLvl + '/2';
+      if (btnEl && bonusClaimed) {
+        btnEl.disabled = true;
+        btnEl.textContent = 'Бонус +0.50 GRAM получен ✅';
+      }
+    }
 
+function claimTaskBonus() {
+      if (bonusClaimed) return;
+      if (currentLvl < 2) {
+        alert('Выполните условия: подписка на ТГК, 15 друзей и покупка сервера (Ур. 2+).');
+        return;
+      }
+      bonusClaimed = true;
+      localStorage.setItem('gram_bonus_v18', '1');
+      balance += 0.50;
+      saveGame();
+      updateStats(getPass());
+      updateTasksUI();
+      alert('🎉 Начислено +0.500000 GRAM!');
+    }
 
-def complete_purchase(payload: str, charge_id: str):
-    with sqlite3.connect(db_file) as db:
-        db.execute(
-            "update purchases set status = 'paid', charge_id = ? "
-            "where payload = ? and status = 'pending'",
-            (charge_id, payload),
-        )
+    function openSupport() {
+      var link = 'https://t.me' + SUPPORT_USER;
+      if (tg && tg.openTelegramLink) tg.openTelegramLink(link);
+      else window.open(link, '_blank');
+    }
 
+    function openChannel() {
+      var link = 'https://t.me' + CHANNEL_USER;
+      if (tg && tg.openTelegramLink) tg.openTelegramLink(link);
+      else window.open(link, '_blank');
+    }
 
-def get_purchase(payload: str):
-    with sqlite3.connect(db_file) as db:
-        result = db.execute(
-            "select user_id, amount, status from purchases where payload = ?",
-            (payload,),
-        ).fetchone()
-        return result
+    function renderServers() {
+      var box = document.getElementById('servers-list');
+      box.innerHTML = '';
+      servers.forEach(function(s) {
+        var ok = s.lvl <= currentLvl;
+        var txt = ok ? (s.lvl === currentLvl ? 'Активен' : 'Куплено') : 'Купить за ' + s.stars + ' ⭐️';
+        box.innerHTML += '<div class="card"><div class="row"><strong>' + s.name + '</strong><span class="pill">Ур. ' + s.lvl + '</span></div>' +
+          '<div class="sub" style="margin-top:6px;">Пассив: ~' + s.day.toFixed(2) + ' GRAM/сут · Тап: +' + s.tap.toFixed(6) + ' GRAM</div>' +
+          '<button class="btn" ' + (ok ? 'disabled' : '') + ' onclick="buyStars(' + s.lvl + ')">' + txt + '</button></div>';
+      });
+    }
 
+    function buyStars(lvl) {
+      var s = servers[lvl - 1];
+      if (!s || !s.inv) {
+        alert('Оплата ' + s.stars + ' ⭐️: подключите ссылку invoiceUrl от вашего бота.');
+        return;
+      }
+      if (tg && tg.openInvoice) {
+        tg.openInvoice(s.inv, function(status) {
+          if (status === 'paid') {
+            currentLvl = lvl;
+            document.getElementById('top-lvl').textContent = lvl;
+            document.getElementById('ghs').textContent = s.ghs;
+            document.getElementById('hw-spec').innerHTML = s.name + ' · <span style="color:#34d399;">13 ms</span> · NL-AMS';
+            saveGame();
+            renderServers();
+            updateTasksUI();
+          }
+        });
+      }
+    }
 
-# ---------- проверка подписки ----------
+    function copyRef() {
+      var t = document.getElementById('ref-link').textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(t);
+      alert('Скопировано: ' + t);
+    }
 
-async def is_subscribed(bot: Bot, user_id: int) -> bool:
-    try:
-        member = await bot.get_chat_member(channel_id, user_id)
-        return member.status in ("member", "administrator", "creator") or (
-            member.status == "restricted" and member.is_member
-        )
-    except TelegramAPIError:
-        return False
+    function spawnFloat(e, amount) {
+      var fb = document.getElementById('fan-btn');
+      var rect = fb.getBoundingClientRect();
+      var cx = (e.touches && e.touches) ? e.touches.clientX : (e.clientX || rect.left + 53);
+      var cy = (e.touches && e.touches) ? e.touches.clientY : (e.clientY || rect.top + 53);
+      var el = document.createElement('div');
+      el.className = 'float-num';
+      el.textContent = '+' + amount.toFixed(6);
+      el.style.left = (cx - rect.left) + 'px';
+      el.style.top = (cy - rect.top - 10) + 'px';
+      fb.appendChild(el);
+      setTimeout(function() { if (el.parentNode) el.parentNode.removeChild(el); }, 750);
+    }
 
+function drawChart() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      var step = canvas.width / (chartData.length - 1);
+      ctx.beginPath(); ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2;
+      chartData.forEach(function(v, i) {
+        var x = i * step, y = canvas.height - ((v - 1793) / 277) * (canvas.height - 14) - 7;
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
 
-# ---------- клавиатуры ----------
+    function addLog(hit, amt) {
+      var l = document.getElementById('log-list'), d = document.createElement('div');
+      var h = 'EQ' + Math.random().toString(36).substring(2, 9).toUpperCase() + '...Y0';
+      if (hit) {
+        logCount++;
+        document.getElementById('log-count').textContent = logCount;
 
-def subscription_keyboard() -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🎄 Подписаться на канал", url=channel_url)],
-        [InlineKeyboardButton(text="✅ Я подписался", callback_data="check_sub")],
-    ])
+document.getElementById('hit-badge').textContent = logCount;
+        d.className = 'log-item log-hit';
+        d.innerHTML = '<span>✓ ' + h + '</span><span>+' + amt.toFixed(6) + ' GRAM</span>';
+      } else {
+        d.className = 'log-item';
+        d.innerHTML = '<span>' + h + '</span><span>0.00</span>';
+      }
+      l.insertBefore(d, l.firstChild);
+      if (l.children.length > 25) l.removeChild(l.lastChild);
+    }
 
+    function updateStats(sp) {
+      document.getElementById('balance').textContent = balance.toFixed(6);
+      document.getElementById('per-hour').textContent = (sp * 3600).toFixed(4);
+      document.getElementById('per-day').textContent = (sp * 86400).toFixed(2);
+    }
 
-def main_keyboard() -> InlineKeyboardMarkup:
-    rows = []
-    if mini_app_url:
-        rows.append([
-            InlineKeyboardButton(
-                text="🎁 GramMiner New Year",
-                web_app=WebAppInfo(url=mini_app_url),
-            )
-        ])
-    rows.extend([
-        [InlineKeyboardButton(text="⭐ Купить Premium", callback_data="buy_premium")],
-        [InlineKeyboardButton(text="💬 Поддержка", url="https://t.me/anonsicuc")],
-    ])
-    return InlineKeyboardMarkup(inline_keyboard=rows)
+    var lastTap = 0;
+    function doTap(e) {
+      if (e && e.preventDefault) e.preventDefault();
+      var now = Date.now();
+      if (now - lastTap < 40) return;
+      lastTap = now;
+      var r = getTap();
+      balance += r; clicks++;
+      blades.style.animationDuration = '0.3s';
+      spawnFloat(e, r);
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+      addLog(true, r);
+      updateStats(getPass() + (clicks * r));
+      saveGame();
+    }
 
+    var fb = document.getElementById('fan-btn');
+    fb.addEventListener('touchstart', doTap, false);
+    fb.addEventListener('mousedown', doTap, false);
 
-# ---------- уведомления админам ----------
+    setInterval(function() {
+      var p = getPass();
+      balance += p;
+      var w = 1850 + Math.floor(Math.random() * 180) + (clicks * 15);
+      chartData.push(w); chartData.shift();
+      document.getElementById('mkeys').textContent = w + ' MKeys/s';
+      addLog(false, 0);
+      updateStats(p + (clicks * getTap()));
+      drawChart();
+      saveGame();
+      if (clicks === 0) blades.style.animationDuration = '1.8s';
+      clicks = 0;
+    }, 1000);
 
-async def notify_admins(bot: Bot, text: str):
-    for admin_id in admin_ids:
-        try:
-            await bot.send_message(admin_id, text, parse_mode="HTML")
-        except TelegramAPIError:
-            logging.exception(
-                "Не удалось отправить уведомление администратору %s", admin_id
-            )
+    window.addEventListener('beforeunload', saveGame);
+    document.addEventListener('visibilitychange', function() {
+      if (document.visibilityState === 'hidden') saveGame();
+    });
 
+    drawChart();
 
-# ---------- главное меню ----------
+updateStats(getPass());
+    updateTasksUI();
+  </script>
+</body>
+</html>
 
-async def show_main_menu(message: Message):
-    premium_text = "\n\n⭐ Premium активен" if has_premium(message.from_user.id) else ""
-    await message.answer(
-        "🎄 <b>GraMiner New Year</b>\n\n"
-        "Добро пожаловать! Выберите нужный раздел ниже."
-        f"{premium_text}",
-        reply_markup=main_keyboard(),
-        parse_mode="HTML",
-    )
+function buyStars(lvl) {
+      var s = servers[lvl - 1];
+      if (!s || !s.inv) {
+        alert('Оплата ' + s.stars + ' ⭐️: подключите ссылку invoiceUrl от вашего бота.');
+        return;
+      }
+      if (tg && tg.openInvoice) {
+        tg.openInvoice(s.inv, function(status) {
+          if (status === 'paid') {
+            currentLvl = lvl;
+            document.getElementById('top-lvl').textContent = lvl;
+            document.getElementById('ghs').textContent = s.ghs;
+            document.getElementById('hw-spec').innerHTML = s.name + ' · <span style="color:#34d399;">13 ms</span> · NL-AMS';
+            saveGame();
+            renderServers();
+            updateTasksUI();
+          }
+        });
+      }
+    }
 
+    function copyRef() {
+      var t = document.getElementById('ref-link').textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(t);
+      alert('Скопировано: ' + t);
+    }
 
-# ---------- обработчики ----------
+    function spawnFloat(e, amount) {
+      var fb = document.getElementById('fan-btn');
 
-@router.message(CommandStart())
-async def start(message: Message, bot: Bot):
-    if not await is_subscribed(bot, message.from_user.id):
-        await message.answer(
-            "🎄 Чтобы пользоваться ботом, подпишитесь на канал "
-            f"{channel_id}, а затем нажмите «Я подписался».",
-            reply_markup=subscription_keyboard(),
-        )
-        return
-    await show_main_menu(message)
+var rect = fb.getBoundingClientRect();
+      var touch = (e && e.touches && e.touches.length > 0) ? e.touches.item(0) : null;
+      var cx = touch ? touch.clientX : ((e && e.clientX) ? e.clientX : rect.left + 53);
+      var cy = touch ? touch.clientY : ((e && e.clientY) ? e.clientY : rect.top + 53);
+      var el = document.createElement('div');
+      el.className = 'float-num';
+      el.textContent = '+' + amount.toFixed(6);
+      el.style.left = (cx - rect.left) + 'px';
+      el.style.top = (cy - rect.top - 10) + 'px';
+      fb.appendChild(el);
+      setTimeout(function() { if (el.parentNode) el.parentNode.removeChild(el); }, 750);
+    }
 
+    function drawChart() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      var step = canvas.width / (chartData.length - 1);
+      ctx.beginPath(); ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2;
+      chartData.forEach(function(v, i) {
+        var x = i * step, y = canvas.height - ((v - 1793) / 277) * (canvas.height - 14) - 7;
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
 
-@router.callback_query(F.data == "check_sub")
-async def check_sub(callback: CallbackQuery, bot: Bot):
-    if await is_subscribed(bot, callback.from_user.id):
-        await callback.answer("Спасибо за подписку! 🎄")
-        await callback.message.answer(
-            "✅ Отлично, добро пожаловать!",
-        )
-        await show_main_menu(callback.message)
-    else:
-        await callback.answer(
-            "Подписка не найдена. Подпишитесь и попробуйте ещё раз.",
-            show_alert=True,
-        )
+    function addLog(hit, amt) {
+      var l = document.getElementById('log-list'), d = document.createElement('div');
+      var h = 'EQ' + Math.random().toString(36).substring(2, 9).toUpperCase() + '...Y0';
+      if (hit) {
+        logCount++;
+        document.getElementById('log-count').textContent = logCount;
+        document.getElementById('hit-badge').textContent = logCount;
+        d.className = 'log-item log-hit';
+        d.innerHTML = '<span>✓ ' + h + '</span><span>+' + amt.toFixed(6) + ' GRAM</span>';
+      } else {
+        d.className = 'log-item';
+        d.innerHTML = '<span>' + h + '</span><span>0.00</span>';
+      }
+      l.insertBefore(d, l.firstChild);
+      if (l.children.length > 25) l.removeChild(l.lastChild);
+    }
 
+    function updateStats(sp) {
+      document.getElementById('balance').textContent = balance.toFixed(6);
+      document.getElementById('per-hour').textContent = (sp * 3600).toFixed(4);
+      document.getElementById('per-day').textContent = (sp * 86400).toFixed(2);
+    }
 
-@router.callback_query(F.data == "buy_premium")
-async def buy_premium(callback: CallbackQuery, bot: Bot):
-    price = get_premium_price()
-    payload = f"premium:{callback.from_user.id}:{uuid.uuid4().hex}"
-    create_purchase(payload, callback.from_user.id, price)
-    try:
-        await bot.send_invoice(
-            chat_id=callback.from_user.id,
-            title="Premium доступ",
-            description="Полный доступ ко всем функциям бота",
-            payload=payload,
-            currency="XTR",
-            prices=[LabeledPrice(label="Premium", amount=price)],
-        )
-        await callback.answer()
-    except TelegramAPIError:
-        logging.exception("Не удалось отправить счёт на Stars")
-        await callback.answer("Не удалось создать счёт, попробуйте позже.", show_alert=True)
+    var lastTap = 0;
+    function doTap(e) {
+      if (e && e.preventDefault) e.preventDefault();
+      var now = Date.now();
+      if (now - lastTap < 40) return;
+      lastTap = now;
+      var r = getTap();
+      balance += r; clicks++;
+      blades.style.animationDuration = '0.3s';
+      spawnFloat(e, r);
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+      addLog(true, r);
+      updateStats(getPass() + (clicks * r));
+      saveGame();
+    }
 
+    var fb = document.getElementById('fan-btn');
+    fb.addEventListener('touchstart', doTap, false);
+    fb.addEventListener('mousedown', doTap, false);
 
-@router.pre_checkout_query()
-async def pre_checkout_handler(pre_checkout_query: PreCheckoutQuery):
-    purchase = get_purchase(pre_checkout_query.invoice_payload)
-    if purchase and purchase[2] == "pending":
-        await pre_checkout_query.answer(ok=True)
-    else:
-        await pre_checkout_query.answer(
-            ok=False,
-            error_message="Счёт устарел или уже оплачен. Создайте покупку заново.",
-        )
+    setInterval(function() {
+      var p = getPass();
 
+balance += p;
+      var w = 1850 + Math.floor(Math.random() * 180) + (clicks * 15);
+      chartData.push(w); chartData.shift();
+      document.getElementById('mkeys').textContent = w + ' MKeys/s';
+      addLog(false, 0);
+      updateStats(p + (clicks * getTap()));
+      drawChart();
+      saveGame();
+      if (clicks === 0) blades.style.animationDuration = '1.8s';
+      clicks = 0;
+    }, 1000);
 
-@router.message(F.successful_payment)
-async def successful_payment(message: Message):
-    payment: SuccessfulPayment = message.successful_payment
-    complete_purchase(payment.invoice_payload, payment.telegram_payment_charge_id)
-    user_id = get_purchase(payment.invoice_payload)[0]
-    with sqlite3.connect(db_file) as db:
-        db.execute(
+    window.addEventListener('beforeunload', saveGame);
+    document.addEventListener('visibilitychange', function() {
+      if (document.visibilityState === 'hidden') saveGame();
+    });
 
-"insert or ignore into premium_users (user_id) values (?)",
-            (user_id,),
-        )
-    await message.answer("🎉 Оплата прошла! Premium активирован.")
-    await notify_admins(
-        message.bot,
-        f"💰 Новая покупка Premium: <b>{html.escape(message.from_user.full_name)}</b> "
-        f"(id <code>{user_id}</code>) за {payment.total_amount} ⭐",
-    )
-
-
-@router.message(Command("price"))
-async def set_price(message: Message):
-    if message.from_user.id not in admin_ids:
-        return
-    args = message.text.split(maxsplit=1)
-    if len(args) < 2 or not args[1].strip().isdigit():
-        await message.answer("Использование: /price <количество звёзд>")
-        return
-    price = int(args[1].strip())
-    if price < 1:
-        await message.answer("Цена должна быть минимум 1 звезда.")
-        return
-    set_premium_price(price)
-    await message.answer(f"✅ Новая цена Premium: {price} ⭐")
-
-
-@router.message()
-async def fallback(message: Message):
-    await show_main_menu(message)
-
-
-# ---------- запуск ----------
-
-async def main():
-    if not bot_token:
-        raise RuntimeError("Не задан BOT_TOKEN")
-    init_db()
-    bot = Bot(token=bot_token)
-    dp = Dispatcher()
-    dp.include_router(router)
-    await bot.delete_webhook(drop_pending_updates=True)
-    await dp.start_polling(bot)
-
-
-if name == "main":
-    asyncio.run(main())
+    drawChart();
+    updateStats(getPass());
+    updateTasksUI();
+  </script>
+</body>
+</html>
