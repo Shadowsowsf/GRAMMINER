@@ -6,164 +6,136 @@
   <title>Gram Miner</title>
   <script src="https://telegram.org"></script>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; user-select: none; }
-    body { background: #060b14; color: #fff; padding: 14px 14px 86px; max-width: 480px; min-height: 100vh; margin: 0 auto; }
-    .card { background: #0b1424; border-radius: 18px; padding: 14px; margin-bottom: 10px; border: 1px solid #15253d; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; user-select: none; }
+    body { background: #141c24; color: #f1f5f9; padding: 12px 12px 84px; max-width: 480px; min-height: 100vh; margin: 0 auto; }
     .row { display: flex; justify-content: space-between; align-items: center; }
-    .sub { color: #748b9c; font-size: 12px; }
-    .pill { background: #101e33; border: 1px solid #1b3152; border-radius: 20px; padding: 5px 11px; font-size: 12px; color: #d1fae5; display: inline-flex; align-items: center; gap: 5px; }
-    .pill-em { background: #0a2922; border-color: #134e40; color: #34d399; }
-    .balance { font-size: 32px; font-weight: 800; letter-spacing: -0.5px; margin: 6px 0 4px; color: #ecfdf5; }
-    .miner-grid { display: flex; gap: 10px; align-items: stretch; margin-top: 12px; }
-    .fan-col { flex: 0 0 112px; text-align: center; display: flex; flex-direction: column; justify-content: center; align-items: center; position: relative; }
-    .chart-col { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
-    .fan { width: 104px; height: 104px; border-radius: 50%; border: 2px solid #1b3152; background: radial-gradient(circle, #0e1d33, #060b14); display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; transition: transform 0.08s; }
-    .fan:active { transform: scale(0.93); border-color: #10b981; box-shadow: 0 0 22px rgba(16, 185, 129, 0.35); }
-    .blades { width: 82px; height: 82px; animation: spin 3s linear infinite; }
-    .blades.boosted { animation-duration: 0.75s; }
+    .card { background: #1c2733; border: 1px solid #293847; border-radius: 16px; padding: 14px; margin-bottom: 10px; }
+    .sub { color: #8b9eb0; font-size: 12px; }
+    .pill { background: #1e2d3b; border: 1px solid #2f4356; border-radius: 99px; padding: 5px 11px; font-size: 12px; font-weight: 600; color: #e2e8f0; display: inline-flex; align-items: center; gap: 6px; }
+    .pill-em { background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.35); color: #34d399; }
+    .ava { width: 26px; height: 26px; border-radius: 50%; background: #263849; border: 1px solid #385168; color: #e2e8f0; font-weight: 800; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
+    .bal { font-size: 32px; font-weight: 800; letter-spacing: -0.5px; margin: 4px 0 2px; color: #ffffff; font-variant-numeric: tabular-nums; }
+    .badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: #263646; color: #94a3b8; }
+    .badge-ok { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .cluster-box { display: flex; gap: 12px; margin-top: 12px; align-items: stretch; }
+    .fan-zone { flex: 0 0 104px; display: flex; flex-direction: column; align-items: center; position: relative; }
+    .fan-ring { width: 92px; height: 92px; border-radius: 50%; background: radial-gradient(circle, #18232e 0%, #101820 100%); border: 3px solid #2c3e50; box-shadow: 0 0 18px rgba(56, 189, 248, 0.18), inset 0 0 12px rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.08s, border-color 0.2s; }
+    .fan-ring:active { transform: scale(0.92); border-color: #38bdf8; }
+    .fan-ring.boosted { border-color: #eab308; box-shadow: 0 0 24px rgba(234, 179, 8, 0.35); }
+    .fan-svg { width: 76px; height: 76px; animation: spin 2.6s linear infinite; }
+    .fan-svg.boosted { animation-duration: 0.65s; }
     @keyframes spin { 100% { transform: rotate(360deg); } }
-    .float-plus { position: absolute; color: #34d399; font-weight: 800; font-size: 13px; pointer-events: none; animation: floatUp 0.7s ease-out forwards; text-shadow: 0 2px 6px rgba(0,0,0,0.8); }
-    @keyframes floatUp { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-38px); } }
-    .chart-box { background: #08101e; border: 1px solid #132238; border-radius: 14px; padding: 10px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
-    .bars { display: flex; align-items: flex-end; gap: 4px; height: 64px; margin-top: 8px; }
-    .bar { flex: 1; background: linear-gradient(180deg, #10b981, #064e3b); border-radius: 4px 4px 0 0; min-height: 8px; transition: height 0.3s; }
-    .btn { width: 100%; background: linear-gradient(135deg, #10b981, #059669); color: #04130e; border: none; border-radius: 13px; padding: 12px; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 10px; display: block; text-align: center; text-decoration: none; }
-    .btn:disabled { background: #132238; color: #52687a; cursor: default; }
-    .btn-dark { background: #101e33; color: #d1fae5; border: 1px solid #1b3152; }
-    .srv-card { background: #0b1424; border: 1px solid #15253d; border-radius: 16px; padding: 13px; margin-bottom: 10px; }
-    .srv-card.active { border-color: #10b981; background: linear-gradient(180deg, #0c2224, #0b1424); }
-    .badge { font-size: 11px; padding: 3px 8px; border-radius: 8px; background: #132238; color: #94a3b8; font-weight: 600; }
-    .badge.ok { background: #064e3b; color: #34d399; }
-    .tab-bar { position: fixed; bottom: 0; left: 0; right: 0; max-width: 480px; margin: 0 auto; background: rgba(6, 11, 20, 0.96); backdrop-filter: blur(10px); border-top: 1px solid #15253d; display: flex; padding: 8px 6px 12px; z-index: 50; }
-    .tab-btn { flex: 1; background: none; border: none; color: #64748b; font-size: 11px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
-    .tab-btn.active { color: #34d399; }
-    .tab-ico { font-size: 18px; }
+    .pop { position: absolute; color: #34d399; font-weight: 800; font-size: 13px; pointer-events: none; animation: floatUp 0.7s ease-out forwards; text-shadow: 0 2px 6px rgba(0,0,0,0.9); z-index: 10; }
+    @keyframes floatUp { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-36px); } }
+    .boost-pill { margin-top: 8px; background: linear-gradient(135deg, #facc15, #eab308); color: #1c1917; border: none; border-radius: 99px; padding: 5px 12px; font-size: 11px; font-weight: 800; cursor: pointer; box-shadow: 0 3px 10px rgba(234, 179, 8, 0.25); }
+    .boost-pill:disabled { background: #293847; color: #8b9eb0; box-shadow: none; }
+    .chart-zone { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
+    .wave-box { background: #151f29; border: 1px solid #263545; border-radius: 12px; padding: 6px 8px; margin: 6px 0; position: relative; }
+    .hw-bar { background: #151f29; border: 1px solid #263545; border-radius: 10px; padding: 7px 10px; text-align: center; font-size: 11px; color: #94a3b8; margin-top: 10px; }
+    .scan-row { background: #16202a; border: 1px solid #253443; border-radius: 10px; padding: 8px 10px; margin-top: 6px; display: flex; justify-content: space-between; align-items: center; font-family: monospace; font-size: 12px; color: #cbd5e1; }
+    .btn { width: 100%; background: linear-gradient(135deg, #10b981, #059669); color: #041f17; border: none; border-radius: 12px; padding: 12px; font-size: 14px; font-weight: 800; cursor: pointer; margin-top: 10px; display: block; text-align: center; text-decoration: none; }
+    .btn:disabled { background: #263545; color: #7a8fa3; cursor: default; }
+    .btn-dark { background: #233140; color: #e2e8f0; border: 1px solid #324559; }
+    .srv-card { background: #1c2733; border: 1px solid #293847; border-radius: 15px; padding: 13px; margin-bottom: 10px; }
+    .srv-card.active { border-color: #10b981; background: linear-gradient(180deg, rgba(16,185,129,0.12), #1c2733); }
+    .nav { position: fixed; bottom: 0; left: 0; right: 0; max-width: 480px; margin: 0 auto; background: rgba(20, 28, 36, 0.96); backdrop-filter: blur(10px); border-top: 1px solid #293847; display: flex; padding: 8px 4px 12px; z-index: 99; }
+    .nav-btn { flex: 1; background: none; border: none; color: #7a8fa3; font-size: 11px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
+    .nav-btn.active { color: #facc15; }
+    .nav-ico { font-size: 18px; }
     .page { display: none; }
     .page.active { display: block; }
   </style>
 </head>
 <body>
 
-  <div class="row" style="margin-bottom: 10px;">
-    <div class="pill">
-      <span id="avatar-let" style="background:#10b981;color:#04130e;font-weight:800;width:18px;height:18px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;">G</span>
-      <span id="user-name">Miner</span>
+  <div class="row" style="margin-bottom:10px;">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span class="ava" id="ava">G</span>
+      <div>
+        <div style="font-size:13px;font-weight:700;" id="uname">Игрок</div>
+        <div class="sub" style="font-size:11px;" id="uhandle">@username</div>
+      </div>
     </div>
-    <div class="pill pill-em">⚡ Ур. <b id="top-lvl">1</b> · <span id="ghs">73.5 GH/s</span></div>
+    <div style="display:flex;gap:6px;">
+      <span class="pill" style="color:#38bdf8;">● Классик</span>
+      <span class="pill pill-em">🖥️ <b id="top-lvl">1</b></span>
+    </div>
   </div>
 
   <div id="page-mine" class="page active">
     <div class="card">
-      <div class="row">
-        <span class="sub">Доступный баланс</span>
-        <span class="badge ok">● Online</span>
-      </div>
-      <div class="balance"><span id="bal">0.000000</span> <span style="font-size:16px;color:#34d399;">GRAM</span></div>
-      <div class="sub" id="hw-spec">1 vCPU / 2 GB · EPYC 7543 · 13 ms · NL-AMS</div>
+      <div class="sub">Баланс</div>
+      <div class="bal"><span id="bal">0.000000</span> <span style="font-size:15px;color:#94a3b8;font-weight:700;">GRAM</span></div>
+    </div>
 
-      <div class="miner-grid">
-        <div class="fan-col" id="fan-wrap">
-          <div class="fan" onclick="tapFan()">
-            <svg class="blades" id="fan-svg" viewBox="0 0 100 100">
-              <circle cx="50" cy="50" r="12" fill="#10b981"/>
-              <path d="M50 38 C55 15, 75 15, 62 42 Z" fill="#34d399"/>
-              <path d="M62 50 C85 55, 85 75, 58 62 Z" fill="#10b981"/>
-              <path d="M50 62 C45 85, 25 85, 38 58 Z" fill="#34d399"/>
-              <path d="M38 50 C15 45, 15 25, 42 38 Z" fill="#10b981"/>
+    <div class="card">
+      <div class="row">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <b style="font-size:15px;">Кластер PPS+</b>
+          <span class="badge badge-ok">Активен</span>
+        </div>
+        <div style="font-size:11px;color:#94a3b8;"><b style="color:#fff;" id="kkeys">2 624</b> kKeys/s · <b style="color:#34d399;" id="ghs">73.5 GH/s</b></div>
+      </div>
+
+      <div class="cluster-box">
+        <div class="fan-zone" id="fan-zone">
+          <div class="fan-ring" id="fan-ring" onclick="tapCooler()">
+            <svg class="fan-svg" id="fan-svg" viewBox="0 0 100 100">
+              <defs>
+                <radialGradient id="bladeSky" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#bae6fd"/>
+                  <stop offset="100%" stop-color="#0284c7"/>
+                </radialGradient>
+              </defs>
+              <path d="M50 38 C55 12, 76 14, 62 44 Z" fill="url(#bladeSky)"/>
+              <path d="M62 44 C86 34, 94 56, 64 56 Z" fill="#38bdf8"/>
+              <path d="M64 56 C86 76, 70 92, 54 64 Z" fill="url(#bladeSky)"/>
+              <path d="M54 64 C46 90, 24 88, 38 58 Z" fill="#38bdf8"/>
+              <path d="M38 58 C14 66, 6 44, 36 44 Z" fill="url(#bladeSky)"/>
+              <path d="M36 44 C14 24, 30 8, 46 36 Z" fill="#38bdf8"/>
+              <circle cx="50" cy="50" r="14" fill="#f8fafc" stroke="#0284c7" stroke-width="2"/>
+              <path d="M47 45 L55 50 L47 55 Z" fill="#0284c7"/>
             </svg>
           </div>
-          <div class="sub" style="margin-top:6px;font-size:11px;">Тап по кулеру</div>
+          <div style="font-size:11px;color:#94a3b8;margin-top:6px;">✦ Тапай</div>
+          <button class="boost-pill" id="boost-btn" onclick="activateBoost()">⚡ Boost x1.5</button>
         </div>
 
-        <div class="chart-col">
-          <div class="chart-box">
-            <div class="row">
-              <span class="sub" style="font-size:11px;">Хешрейт кластера</span>
-              <span style="color:#34d399;font-size:11px;font-weight:700;" id="rate-day">+0.32 / сут</span>
-            </div>
-            <div class="bars" id="bars-box"></div>
+        <div class="chart-zone">
+          <div class="row">
+            <span style="font-size:12px;font-weight:700;">Воркеры: <span id="workers">3 660</span></span>
+            <span style="font-size:11px;color:#34d399;font-weight:700;" id="mkeys">1939 MKeys/s</span>
           </div>
+          <div class="wave-box">
+            <svg viewBox="0 0 200 54" style="width:100%;height:52px;display:block;">
+              <defs>
+                <linearGradient id="waveFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#10b981" stop-opacity="0.35"/>
+                  <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <path id="wave-area" d="M0,30 L20,45 L40,22 L60,34 L80,26 L100,40 L120,24 L140,36 L160,28 L180,38 L200,25 L200,54 L0,54 Z" fill="url(#waveFill)"/>
+              <polyline id="wave-line" fill="none" stroke="#34d399" stroke-width="2.2" points="0,30 20,45 40,22 60,34 80,26 100,40 120,24 140,36 160,28 180,38 200,25"/>
+            </svg>
+          </div>
+          <div style="text-align:right;font-size:11px;color:#34d399;font-weight:700;" id="rate-info">+0.0133 GRAM/ч ~0.32 / сут</div>
         </div>
       </div>
 
-      <button class="btn" id="boost-btn" onclick="activateBoost()">⚡ Турбо-охлаждение x2 (60 сек)</button>
+      <div class="hw-bar" id="hw-spec">1 vCPU / 2 GB · EPYC 7543 · 13 ms · NL-AMS</div>
     </div>
 
     <div class="card">
-      <div class="row" style="margin-bottom:6px;">
-        <b style="font-size:14px;">Вывод средств</b>
-        <span class="sub">Мин. 10.00 GRAM</span>
-      </div>
-      <div class="sub" style="margin-bottom:8px;">Выплаты обрабатываются автоматически в сети TON после достижения минимального порога.</div>
-      <button class="btn btn-dark" onclick="tryWithdraw()">Запросить вывод</button>
-    </div>
-  </div>
-
-  <div id="page-srv" class="page">
-    <div style="margin-bottom:10px;">
-      <b style="font-size:16px;">Апгрейд серверов</b>
-      <div class="sub">Увеличивайте мощность кластера и доход за клик</div>
-    </div>
-    <div id="srv-list"></div>
-  </div>
-
-  <div id="page-ref" class="page">
-    <div class="card">
-      <b style="font-size:16px;">Партнёрская программа</b>
-      <div class="sub" style="margin-top:4px;">Приглашайте друзей и получайте бонус к мощности кластера.</div>
-      <div style="background:#08101e;border:1px solid #15253d;border-radius:12px;padding:10px;margin-top:10px;font-size:12px;color:#94a3b8;word-break:break-all;" id="ref-link">https://t.me</div>
-      <button class="btn" onclick="copyRef()">Скопировать реферальную ссылку</button>
-    </div>
-
-    <div class="card">
-      <b style="font-size:15px;">Бонус за активность</b>
-      <div class="row" style="margin-top:10px;padding-bottom:8px;border-bottom:1px solid #15253d;">
+      <div class="row">
         <div>
-          <div style="font-size:13px;font-weight:600;">1. Подписка на канал</div>
-          <div class="sub">@gramminer_support</div>
+          <div style="font-size:13px;font-weight:700;"><span style="color:#f59e0b;">●</span> Сканер адресов <span class="badge" id="scan-cnt">66</span></div>
+          <div class="sub" style="margin-top:2px;">Найдено в сессии: <b style="color:#fff;" id="scan-found">66</b> совп.</div>
         </div>
-        <a href="https://t.me" target="_blank" style="color:#34d399;font-weight:700;font-size:12px;text-decoration:none;">Перейти →</a>
-      </div>
-      <div class="row" style="margin-top:8px;">
-        <div>
-          <div style="font-size:13px;font-weight:600;">2. Пригласить 15 друзей</div>
-          <div class="sub">Засчитывается через бота</div>
+        <div style="text-align:right;">
+          <span class="badge" style="color:#34d399;">Активен ▾</span>
+          <div class="sub" style="margin-top:3px;font-size:11px;">пул -15%</div>
         </div>
-        <span class="badge" id="refs-status">0 / 15</span>
       </div>
-      <button class="btn btn-dark" id="bonus-btn" onclick="claimBonus()">Проверить и забрать +1.00 GRAM</button>
-    </div>
-  </div>
-
-  <div id="page-sup" class="page">
-    <div class="card">
-      <b style="font-size:16px;">Поддержка и FAQ</b>
-      <div class="sub" style="margin-top:6px;line-height:1.5;">
-        • Серверы добывают GRAM круглосуточно даже при закрытом приложении.<br>
-        • Оплата улучшений проходит мгновенно через Telegram Stars.<br>
-        • По всем вопросам обращайтесь к оператору поддержки.
-      </div>
-      <a href="https://t.me" target="_blank" class="btn">Написать в поддержку</a>
-    </div>
-  </div>
-
-  <div class="tab-bar">
-    <button class="tab-btn active" onclick="openTab('mine', this)"><span class="tab-ico">⚡</span>Майнинг</button>
-    <button class="tab-btn" onclick="openTab('srv', this)"><span class="tab-ico">🖥️</span>Серверы</button>
-    <button class="tab-btn" onclick="openTab('ref', this)"><span class="tab-ico">👥</span>Друзья</button>
-    <button class="tab-btn" onclick="openTab('sup', this)"><span class="tab-ico">💬</span>Поддержка</button>
-  </div>
-
-  <script>
-    var tg = window.Telegram && window.Telegram.WebApp;
-    if (tg) {
-      tg.expand();
-      var u = tg.initDataUnsafe && tg.initDataUnsafe.user;
-      if (u) {
-        document.getElementById('user-name').textContent = u.first_name || 'Miner';
-        document.getElementById('avatar-let').textContent = (u.first_name || 'G').charAt(0).toUpperCase();
-        document.getElementById('ref-link').textContent = 'https://t.me' + u.id;
-      }
-    }
-
-    var servers = [
+      <div id="addr-list" style="margin-top:8px;">
+        <div class="scan-row"><span>EQG1OU6WC...Y0</span><span class="sub">0.00</span></div>
+        <div class="scan-row"><span>EQVMEKVFP...Y0</span><span class="sub">0.00</span></div>
