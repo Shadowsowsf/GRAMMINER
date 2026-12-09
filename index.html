@@ -34,10 +34,7 @@
     .log-item { display: flex; justify-content: space-between; font-family: monospace; font-size: 12px; background: #08101d; padding: 7px 10px; border-radius: 8px; color: #5b7385; }
     .log-hit { color: #34d399; font-weight: 600; border: 1px solid rgba(52,211,153,0.25); }
     .btn { width: 100%; padding: 11px; border: none; border-radius: 12px; background: #10b981; color: #04130f; font-weight: 700; font-size: 14px; cursor: pointer; margin-top: 10px; }
-Telegram
-Telegram – a new era of messaging
-Fast. Secure. Powerful.
-.btn:disabled { background: #15253d; color: #5b7385; }
+    .btn:disabled { background: #15253d; color: #5b7385; }
     .task-row { background: #08101d; padding: 9px 12px; border-radius: 10px; border: 1px solid #15253d; }
     .tab-bar { position: fixed; bottom: 0; left: 0; right: 0; max-width: 480px; margin: 0 auto; background: #0b1424; border-top: 1px solid #15253d; display: flex; justify-content: space-around; padding: 8px 4px; z-index: 99; }
     .tab-btn { background: none; border: none; color: #748b9c; font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; flex: 1; }
@@ -46,7 +43,8 @@ Fast. Secure. Powerful.
     .screen { display: none; }
     .screen.active { display: block; }
   </style>
-</head><body>
+</head>
+<body>
   <div class="row" style="margin-bottom: 10px;">
     <div style="display:flex;align-items:center;gap:8px;">
       <div style="width:36px;height:36px;border-radius:50%;background:#101e33;border:1px solid #1b3152;display:flex;align-items:center;justify-content:center;font-weight:800;color:#10b981;" id="avatar-let">G</div>
@@ -89,7 +87,7 @@ Fast. Secure. Powerful.
               <path d="M50 50 C34 32, 38 8, 66 10 C64 26, 58 38, 50 50 Z" fill="url(#bladeGrad)" transform="rotate(154.2 50 50)"/>
               <path d="M50 50 C34 32, 38 8, 66 10 C64 26, 58 38, 50 50 Z" fill="url(#bladeGrad)" transform="rotate(205.6 50 50)"/>
               <path d="M50 50 C34 32, 38 8, 66 10 C64 26, 58 38, 50 50 Z" fill="url(#bladeGrad)" transform="rotate(257 50 50)"/>
-<path d="M50 50 C34 32, 38 8, 66 10 C64 26, 58 38, 50 50 Z" fill="url(#bladeGrad)" transform="rotate(308.4 50 50)"/>
+              <path d="M50 50 C34 32, 38 8, 66 10 C64 26, 58 38, 50 50 Z" fill="url(#bladeGrad)" transform="rotate(308.4 50 50)"/>
               <circle cx="50" cy="50" r="16" fill="url(#hubGrad)" stroke="#064e3b" stroke-width="1.5"/>
               <polygon points="50,41 58,48 50,60 42,48" fill="#064e3b"/>
               <polygon points="50,43 56,48 50,51 44,48" fill="#10b981"/>
@@ -118,6 +116,7 @@ Fast. Secure. Powerful.
       <div class="log-list" id="log-list"></div>
     </div>
   </div>
+
   <div id="scr-servers" class="screen">
     <div class="card"><strong>Игровые серверы (Telegram Stars)</strong><p class="sub" style="margin-top:4px;">Увеличивает пассивный прирост игровых очков и награду за клик.</p></div>
     <div id="servers-list"></div>
@@ -141,13 +140,14 @@ Fast. Secure. Powerful.
       <button class="btn" style="background:#101e33;color:#34d399;border:1px solid #1b3152;" onclick="requestWithdraw()">💸 Вывести (от 5 GRAM)</button>
     </div>
   </div>
-<div id="scr-support" class="screen">
+
+  <div id="scr-support" class="screen">
     <div class="card">
       <strong>Поддержка игры</strong>
       <p class="sub" style="margin-top:6px;">Игровой баланс: <b style="color:#fff;" id="w-bal">0.000000 GRAM</b></p>
       <p class="sub" style="margin-top:8px;line-height:1.4;">Возникли вопросы по работе игры или начислению улучшений? Напиши в службу поддержки:</p>
       <button class="btn" onclick="openSupport()">Написать в поддержку</button>
-    </div>
+   </div>
   </div>
 
   <div class="tab-bar">
@@ -214,7 +214,8 @@ Fast. Secure. Powerful.
       l.classList.toggle('expanded');
       b.textContent = l.classList.contains('expanded') ? 'Свернуть ▴' : 'Развернуть ▾';
     }
-function openTab(n, btn) {
+
+    function openTab(n, btn) {
       document.querySelectorAll('.screen').forEach(function(s) { s.classList.remove('active'); });
       document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
       document.getElementById('scr-' + n).classList.add('active');
@@ -306,7 +307,8 @@ function openTab(n, btn) {
         });
       }
     }
-function copyRef() {
+
+    function copyRef() {
       var t = document.getElementById('ref-link').textContent;
       if (navigator.clipboard) navigator.clipboard.writeText(t);
       alert('Скопировано: ' + t);
