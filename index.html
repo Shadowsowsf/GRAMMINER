@@ -1,168 +1,302 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>Gram Miner</title>
-  <script src="https://telegram.org"></script>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; user-select: none; }
-    body { background: #060b14; color: #fff; padding: 14px 14px 86px; max-width: 480px; min-height: 100vh; margin: 0 auto; }
-    .card { background: #0b1424; border-radius: 18px; padding: 14px; margin-bottom: 10px; border: 1px solid #15253d; }
-    .row { display: flex; justify-content: space-between; align-items: center; }
-    .sub { color: #748b9c; font-size: 12px; }
-    .pill { background: #101e33; border: 1px solid #1b3152; border-radius: 20px; padding: 5px 11px; font-size: 12px; color: #d1fae5; display: inline-flex; align-items: center; gap: 5px; }
-    .pill-em { background: #0a2922; border-color: #134e40; color: #34d399; }
-    .balance { font-size: 32px; font-weight: 800; letter-spacing: -0.5px; margin: 6px 0 4px; color: #ecfdf5; }
-    .miner-grid { display: flex; gap: 10px; align-items: stretch; margin-top: 12px; }
-    .fan-col { flex: 0 0 112px; text-align: center; display: flex; flex-direction: column; justify-content: center; align-items: center; position: relative; }
-    .chart-col { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
-    .fan { width: 104px; height: 104px; border-radius: 50%; border: 2px solid #1b3152; background: radial-gradient(circle, #0e1d33, #060b14); display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; transition: transform 0.08s; }
-    .fan:active { transform: scale(0.93); border-color: #10b981; box-shadow: 0 0 22px rgba(16, 185, 129, 0.35); }
-    .blades { width: 82px; height: 82px; animation: spin 3s linear infinite; }
-    .blades.boosted { animation-duration: 0.75s; }
-    @keyframes spin { 100% { transform: rotate(360deg); } }
-    .float-plus { position: absolute; color: #34d399; font-weight: 800; font-size: 13px; pointer-events: none; animation: floatUp 0.7s ease-out forwards; text-shadow: 0 2px 6px rgba(0,0,0,0.8); }
-    @keyframes floatUp { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-38px); } }
-    .chart-box { background: #08101e; border: 1px solid #132238; border-radius: 14px; padding: 10px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
-    .bars { display: flex; align-items: flex-end; gap: 4px; height: 64px; margin-top: 8px; }
-    .bar { flex: 1; background: linear-gradient(180deg, #10b981, #064e3b); border-radius: 4px 4px 0 0; min-height: 8px; transition: height 0.3s; }
-    .btn { width: 100%; background: linear-gradient(135deg, #10b981, #059669); color: #04130e; border: none; border-radius: 13px; padding: 12px; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 10px; display: block; text-align: center; text-decoration: none; }
-    .btn:disabled { background: #132238; color: #52687a; cursor: default; }
-    .btn-dark { background: #101e33; color: #d1fae5; border: 1px solid #1b3152; }
-    .srv-card { background: #0b1424; border: 1px solid #15253d; border-radius: 16px; padding: 13px; margin-bottom: 10px; }
-    .srv-card.active { border-color: #10b981; background: linear-gradient(180deg, #0c2224, #0b1424); }
-    .badge { font-size: 11px; padding: 3px 8px; border-radius: 8px; background: #132238; color: #94a3b8; font-weight: 600; }
-    .badge.ok { background: #064e3b; color: #34d399; }
-    .tab-bar { position: fixed; bottom: 0; left: 0; right: 0; max-width: 480px; margin: 0 auto; background: rgba(6, 11, 20, 0.96); backdrop-filter: blur(10px); border-top: 1px solid #15253d; display: flex; padding: 8px 6px 12px; z-index: 50; }
-    .tab-btn { flex: 1; background: none; border: none; color: #64748b; font-size: 11px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
-    .tab-btn.active { color: #34d399; }
-    .tab-ico { font-size: 18px; }
-    .page { display: none; }
-    .page.active { display: block; }
-  </style>
-</head>
-<body>
+artem antrofipov:
+import asyncio
+import html
+import logging
+import os
+import sqlite3
+import uuid
 
-  <!-- ВЕРХНЯЯ ПАНЕЛЬ -->
-  <div class="row" style="margin-bottom: 10px;">
-    <div class="pill">
-      <span id="avatar-let" style="background:#10b981;color:#04130e;font-weight:800;width:18px;height:18px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;">G</span>
-      <span id="user-name">Miner</span>
-    </div>
-    <div class="pill pill-em">⚡ Ур. <b id="top-lvl">1</b> · <span id="ghs">73.5 GH/s</span></div>
-  </div>
+from aiogram import Bot, Dispatcher, F, Router
+from aiogram.exceptions import TelegramAPIError
+from aiogram.filters import Command, CommandStart
+from aiogram.types import (
+    CallbackQuery,
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    LabeledPrice,
+    Message,
+    PreCheckoutQuery,
+    SuccessfulPayment,
+    WebAppInfo,
+)
 
-  <!-- ВКЛАДКА 1: МАЙНИНГ -->
-  <div id="page-mine" class="page active">
-    <div class="card">
-      <div class="row">
-        <span class="sub">Доступный баланс</span>
-        <span class="badge ok">● Online</span>
-      </div>
-      <div class="balance"><span id="bal">0.000000</span> <span style="font-size:16px;color:#34d399;">GRAM</span></div>
-      <div class="sub" id="hw-spec">1 vCPU / 2 GB · EPYC 7543 · <span style="color:#34d399;">13 ms</span> · NL-AMS</div>
+logging.basicConfig(level=logging.INFO)
 
-      <div class="miner-grid">
-        <div class="fan-col" id="fan-wrap">
-          <div class="fan" onclick="tapFan(event)">
-            <svg class="blades" id="fan-svg" viewBox="0 0 100 100">
-              <circle cx="50" cy="50" r="12" fill="#10b981"/>
-              <path d="M50 38 C55 15, 75 15, 62 42 Z" fill="#34d399"/>
-              <path d="M62 50 C85 55, 85 75, 58 62 Z" fill="#10b981"/>
-              <path d="M50 62 C45 85, 25 85, 38 58 Z" fill="#34d399"/>
-              <path d="M38 50 C15 45, 15 25, 42 38 Z" fill="#10b981"/>
-            </svg>
-          </div>
-          <div class="sub" style="margin-top:6px;font-size:11px;">Тап по кулеру</div>
-        </div>
+bot_token = os.getenv("BOT_TOKEN", "")
+mini_app_url = os.getenv("MINI_APP_URL", "")
+default_premium_price_stars = int(os.getenv("PREMIUM_PRICE_STARS", "100"))
+admin_ids = [
+    int(value.strip())
+    for value in os.getenv("ADMIN_IDS", "").split(",")
+    if value.strip().isdigit()
+]
 
-        <div class="chart-col">
-          <div class="chart-box">
-            <div class="row">
-              <span class="sub" style="font-size:11px;">Хешрейт кластера</span>
-              <span style="color:#34d399;font-size:11px;font-weight:700;" id="rate-day">+0.32 / сут</span>
-            </div>
-            <div class="bars" id="bars-box"></div>
-          </div>
-        </div>
-      </div>
+channel_id = "@gramminer_support"
+channel_url = "https://t.me/gramminer_support"
+db_file = "bot.sqlite3"
 
-      <button class="btn" id="boost-btn" onclick="activateBoost()">⚡ Турбо-охлаждение x2 (60 сек)</button>
-    </div>
+router = Router()
 
-    <div class="card">
-      <div class="row" style="margin-bottom:6px;">
-        <b style="font-size:14px;">Вывод средств</b>
-        <span class="sub">Мин. 10.00 GRAM</span>
-      </div>
-      <div class="sub" style="margin-bottom:8px;">Выплаты обрабатываются автоматически в сети TON после достижения минимального порога.</div>
-      <button class="btn btn-dark" onclick="tryWithdraw()">Запросить вывод</button>
-    </div>
-  </div>
 
-  <!-- ВКЛАДКА 2: СЕРВЕРЫ -->
-  <div id="page-srv" class="page">
-    <div style="margin-bottom:10px;">
-      <b style="font-size:16px;">Апгрейд серверов</b>
-      <div class="sub">Увеличивайте мощность кластера и доход за клик</div>
-    </div>
-    <div id="srv-list"></div>
-  </div>
+# ---------- база данных ----------
 
-  <!-- ВКЛАДКА 3: ДРУЗЬЯ -->
-  <div id="page-ref" class="page">
-    <div class="card">
-      <b style="font-size:16px;">Партнёрская программа</b>
-      <div class="sub" style="margin-top:4px;">Приглашайте друзей и получайте бонус к мощности кластера.</div>
-      <div style="background:#08101e;border:1px solid #15253d;border-radius:12px;padding:10px;margin-top:10px;font-size:12px;color:#94a3b8;word-break:break-all;" id="ref-link">https://t.me</div>
-      <button class="btn" onclick="copyRef()">Скопировать реферальную ссылку</button>
-    </div>
+def init_db():
+    with sqlite3.connect(db_file) as db:
+        db.execute("""
+            create table if not exists premium_users (
+                user_id integer primary key,
+                paid_at text default current_timestamp
+            )
+        """)
+        db.execute("""
+            create table if not exists settings (
+                key text primary key,
+                value text not null
+            )
+        """)
+        db.execute("""
+            create table if not exists purchases (
+                payload text primary key,
+                user_id integer not null,
+                amount integer not null,
+                status text not null default 'pending',
+                charge_id text unique,
+                created_at text default current_timestamp
+            )
+        """)
+        db.execute(
+            "insert or ignore into settings (key, value) values (?, ?)",
+            ("premium_price_stars", str(default_premium_price_stars)),
+        )
 
-    <div class="card">
-      <b style="font-size:15px;">Бонус за активность</b>
-      <div class="row" style="margin-top:10px;padding-bottom:8px;border-bottom:1px solid #15253d;">
-        <div>
-          <div style="font-size:13px;font-weight:600;">1. Подписка на канал</div>
-          <div class="sub">@gramminer_support</div>
-        </div>
-        <a href="https://t.me" target="_blank" style="color:#34d399;font-weight:700;font-size:12px;text-decoration:none;">Перейти →</a>
-      </div>
-      <div class="row" style="margin-top:8px;">
-        <div>
-          <div style="font-size:13px;font-weight:600;">2. Пригласить 15 друзей</div>
-          <div class="sub">Засчитывается через бота</div>
-        </div>
-        <span class="badge" id="refs-status">0 / 15</span>
-      </div>
-      <button class="btn btn-dark" id="bonus-btn" onclick="claimBonus()">Проверить и забрать +1.00 GRAM</button>
-    </div>
-  </div>
 
-  <!-- ВКЛАДКА 4: ПОДДЕРЖКА -->
-  <div id="page-sup" class="page">
-    <div class="card">
-      <b style="font-size:16px;">Поддержка и FAQ</b>
-      <div class="sub" style="margin-top:6px;line-height:1.5;">
-        • Серверы добывают GRAM круглосуточно даже при закрытом приложении.<br>
-        • Оплата улучшений проходит мгновенно через Telegram Stars.<br>
-        • По всем вопросам обращайтесь к оператору поддержки.
-      </div>
-      <a href="https://t.me" target="_blank" class="btn">Написать в поддержку</a>
-    </div>
-  </div>
+def get_premium_price() -> int:
+    with sqlite3.connect(db_file) as db:
+        result = db.execute(
+            "select value from settings where key = ?",
+            ("premium_price_stars",),
+        ).fetchone()
+        return int(result[0])
 
-  <!-- НИЖНЯЯ НАВИГАЦИЯ -->
-  <div class="tab-bar">
-    <button class="tab-btn active" onclick="openTab('mine', this)"><span class="tab-ico">⚡</span>Майнинг</button>
-    <button class="tab-btn" onclick="openTab('srv', this)"><span class="tab-ico">🖥️</span>Серверы</button>
-    <button class="tab-btn" onclick="openTab('ref', this)"><span class="tab-ico">👥</span>Друзья</button>
-    <button class="tab-btn" onclick="openTab('sup', this)"><span class="tab-ico">💬</span>Поддержка</button>
-  </div>
 
-  <script>
-    var tg = window.Telegram && window.Telegram.WebApp;
-    if (tg) {
-      tg.expand();
-      var u = tg.initDataUnsafe && tg.initDataUnsafe.user;
-      if (u) {
+def set_premium_price(price: int):
+    with sqlite3.connect(db_file) as db:
+        db.execute(
+            "insert or replace into settings (key, value) values (?, ?)",
+            ("premium_price_stars", str(price)),
+        )
+
+
+def has_premium(user_id: int) -> bool:
+    with sqlite3.connect(db_file) as db:
+        result = db.execute(
+            "select 1 from premium_users where user_id = ?",
+            (user_id,),
+        ).fetchone()
+        return result is not None
+
+
+def create_purchase(payload: str, user_id: int, amount: int):
+    with sqlite3.connect(db_file) as db:
+        db.execute(
+            "insert into purchases (payload, user_id, amount) values (?, ?, ?)",
+            (payload, user_id, amount),
+        )
+
+
+def complete_purchase(payload: str, charge_id: str):
+    with sqlite3.connect(db_file) as db:
+        db.execute(
+            "update purchases set status = 'paid', charge_id = ? "
+            "where payload = ? and status = 'pending'",
+            (charge_id, payload),
+        )
+
+
+def get_purchase(payload: str):
+    with sqlite3.connect(db_file) as db:
+        result = db.execute(
+            "select user_id, amount, status from purchases where payload = ?",
+            (payload,),
+        ).fetchone()
+        return result
+
+
+# ---------- проверка подписки ----------
+
+async def is_subscribed(bot: Bot, user_id: int) -> bool:
+    try:
+        member = await bot.get_chat_member(channel_id, user_id)
+        return member.status in ("member", "administrator", "creator") or (
+            member.status == "restricted" and member.is_member
+        )
+    except TelegramAPIError:
+        return False
+
+
+# ---------- клавиатуры ----------
+
+def subscription_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="🎄 Подписаться на канал", url=channel_url)],
+        [InlineKeyboardButton(text="✅ Я подписался", callback_data="check_sub")],
+    ])
+
+
+def main_keyboard() -> InlineKeyboardMarkup:
+    rows = []
+    if mini_app_url:
+        rows.append([
+            InlineKeyboardButton(
+                text="🎁 GramMiner New Year",
+                web_app=WebAppInfo(url=mini_app_url),
+            )
+        ])
+    rows.extend([
+        [InlineKeyboardButton(text="⭐ Купить Premium", callback_data="buy_premium")],
+        [InlineKeyboardButton(text="💬 Поддержка", url="https://t.me/anonsicuc")],
+    ])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+# ---------- уведомления админам ----------
+
+async def notify_admins(bot: Bot, text: str):
+    for admin_id in admin_ids:
+        try:
+            await bot.send_message(admin_id, text, parse_mode="HTML")
+        except TelegramAPIError:
+            logging.exception(
+                "Не удалось отправить уведомление администратору %s", admin_id
+            )
+
+
+# ---------- главное меню ----------
+
+async def show_main_menu(message: Message):
+    premium_text = "\n\n⭐ Premium активен" if has_premium(message.from_user.id) else ""
+    await message.answer(
+        "🎄 <b>GraMiner New Year</b>\n\n"
+        "Добро пожаловать! Выберите нужный раздел ниже."
+        f"{premium_text}",
+        reply_markup=main_keyboard(),
+        parse_mode="HTML",
+    )
+
+
+# ---------- обработчики ----------
+
+@router.message(CommandStart())
+async def start(message: Message, bot: Bot):
+    if not await is_subscribed(bot, message.from_user.id):
+        await message.answer(
+            "🎄 Чтобы пользоваться ботом, подпишитесь на канал "
+            f"{channel_id}, а затем нажмите «Я подписался».",
+            reply_markup=subscription_keyboard(),
+        )
+        return
+    await show_main_menu(message)
+
+
+@router.callback_query(F.data == "check_sub")
+async def check_sub(callback: CallbackQuery, bot: Bot):
+    if await is_subscribed(bot, callback.from_user.id):
+        await callback.answer("Спасибо за подписку! 🎄")
+        await callback.message.answer(
+            "✅ Отлично, добро пожаловать!",
+        )
+        await show_main_menu(callback.message)
+    else:
+        await callback.answer(
+            "Подписка не найдена. Подпишитесь и попробуйте ещё раз.",
+            show_alert=True,
+        )
+
+
+@router.callback_query(F.data == "buy_premium")
+async def buy_premium(callback: CallbackQuery, bot: Bot):
+    price = get_premium_price()
+    payload = f"premium:{callback.from_user.id}:{uuid.uuid4().hex}"
+    create_purchase(payload, callback.from_user.id, price)
+    try:
+        await bot.send_invoice(
+            chat_id=callback.from_user.id,
+            title="Premium доступ",
+            description="Полный доступ ко всем функциям бота",
+            payload=payload,
+            currency="XTR",
+            prices=[LabeledPrice(label="Premium", amount=price)],
+        )
+        await callback.answer()
+    except TelegramAPIError:
+        logging.exception("Не удалось отправить счёт на Stars")
+        await callback.answer("Не удалось создать счёт, попробуйте позже.", show_alert=True)
+
+
+@router.pre_checkout_query()
+async def pre_checkout_handler(pre_checkout_query: PreCheckoutQuery):
+    purchase = get_purchase(pre_checkout_query.invoice_payload)
+    if purchase and purchase[2] == "pending":
+        await pre_checkout_query.answer(ok=True)
+    else:
+        await pre_checkout_query.answer(
+            ok=False,
+            error_message="Счёт устарел или уже оплачен. Создайте покупку заново.",
+        )
+
+
+@router.message(F.successful_payment)
+async def successful_payment(message: Message):
+    payment: SuccessfulPayment = message.successful_payment
+    complete_purchase(payment.invoice_payload, payment.telegram_payment_charge_id)
+    user_id = get_purchase(payment.invoice_payload)[0]
+    with sqlite3.connect(db_file) as db:
+        db.execute(
+
+"insert or ignore into premium_users (user_id) values (?)",
+            (user_id,),
+        )
+    await message.answer("🎉 Оплата прошла! Premium активирован.")
+    await notify_admins(
+        message.bot,
+        f"💰 Новая покупка Premium: <b>{html.escape(message.from_user.full_name)}</b> "
+        f"(id <code>{user_id}</code>) за {payment.total_amount} ⭐",
+    )
+
+
+@router.message(Command("price"))
+async def set_price(message: Message):
+    if message.from_user.id not in admin_ids:
+        return
+    args = message.text.split(maxsplit=1)
+    if len(args) < 2 or not args[1].strip().isdigit():
+        await message.answer("Использование: /price <количество звёзд>")
+        return
+    price = int(args[1].strip())
+    if price < 1:
+        await message.answer("Цена должна быть минимум 1 звезда.")
+        return
+    set_premium_price(price)
+    await message.answer(f"✅ Новая цена Premium: {price} ⭐")
+
+
+@router.message()
+async def fallback(message: Message):
+    await show_main_menu(message)
+
+
+# ---------- запуск ----------
+
+async def main():
+    if not bot_token:
+        raise RuntimeError("Не задан BOT_TOKEN")
+    init_db()
+    bot = Bot(token=bot_token)
+    dp = Dispatcher()
+    dp.include_router(router)
+    await bot.delete_webhook(drop_pending_updates=True)
+    await dp.start_polling(bot)
+
+
+if name == "main":
+    asyncio.run(main())
