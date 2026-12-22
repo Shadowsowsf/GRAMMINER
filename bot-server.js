@@ -12,7 +12,7 @@ const ADMIN_IDS = new Set((process.env.ADMIN_IDS || "")
   .split(",")
   .map(value => Number(value.trim()))
   .filter(value => Number.isSafeInteger(value) && value > 0));
-const HOST = process.env.HOST || "127.0.0.1";
+const HOST = process.env.HOST || "0.0.0.0";
 const PORT = Number(process.env.PORT || 3000);
 const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, "gram-miner-data.json");
 const TAP_REWARD = 0.0005;
