@@ -1,300 +1,629 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>Gram Miner</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07110f">
+  <title>Gram Miner — демо</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="https://telegram.org"></script>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; user-select: none; }
-    body { background: #060b14; color: #fff; padding: 14px 14px 80px; max-width: 480px; min-height: 100vh; margin: 0 auto; }
-@@ -34,8 +34,10 @@
-    .log-item { display: flex; justify-content: space-between; font-family: monospace; font-size: 12px; background: #08101d; padding: 7px 10px; border-radius: 8px; color: #5b7385; }
-    .log-hit { color: #34d399; font-weight: 600; border: 1px solid rgba(52,211,153,0.25); }
-    .btn { width: 100%; padding: 11px; border: none; border-radius: 12px; background: #10b981; color: #04130f; font-weight: 700; font-size: 14px; cursor: pointer; margin-top: 10px; }
-Telegram
-Telegram – a new era of messaging
-Fast. Secure. Powerful.
-.btn:disabled { background: #15253d; color: #5b7385; }
-    .btn-out { width: auto; padding: 8px 14px; margin-top: 0; font-size: 13px; border-radius: 12px; }
-    .task-row { background: #08101d; padding: 9px 12px; border-radius: 10px; border: 1px solid #15253d; }
-    .tab-bar { position: fixed; bottom: 0; left: 0; right: 0; max-width: 480px; margin: 0 auto; background: #0b1424; border-top: 1px solid #15253d; display: flex; justify-content: space-around; padding: 8px 4px; z-index: 99; }
-    .tab-btn { background: none; border: none; color: #748b9c; font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; flex: 1; }
-@@ -44,8 +46,7 @@
+    :root {
+      color-scheme: dark;
+      --bg: #07110f;
+      --panel: #0d1b18;
+      --panel-2: #10231e;
+      --line: #1b3930;
+      --text: #edf8f2;
+      --muted: #8da79a;
+      --green: #42e6a4;
+      --green-dark: #18b981;
+      --gold: #f6ca72;
+      --red: #ff8888;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0 auto;
+      max-width: 480px;
+      min-height: 100vh;
+      padding: max(18px, env(safe-area-inset-top)) 16px calc(92px + env(safe-area-inset-bottom));
+      background:
+        radial-gradient(ellipse at 50% -12%, rgba(39, 173, 119, .19), transparent 47%),
+        var(--bg);
+      color: var(--text);
+      font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button { color: inherit; font: inherit; }
+    .topbar, .row, .section-head, .balance-row, .level-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .topbar { margin-bottom: 18px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-mark {
+      display: grid;
+      width: 40px;
+      height: 40px;
+      place-items: center;
+      border: 1px solid #24614a;
+      border-radius: 14px;
+      background: linear-gradient(145deg, #15392b, #0c2019);
+      color: var(--green);
+      font-size: 20px;
+      box-shadow: 0 0 26px #20c7831a;
+    }
+    .brand-name { font-weight: 850; letter-spacing: .02em; }
+    .eyebrow, .muted { color: var(--muted); }
+    .eyebrow { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+    .profile {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      max-width: 145px;
+      color: #bad0c4;
+      font-size: 12px;
+    }
+    .avatar {
+      display: grid;
+      width: 32px;
+      height: 32px;
+      flex: 0 0 auto;
+      place-items: center;
+      border: 1px solid #2b5945;
+      border-radius: 50%;
+      background: #153126;
+      color: var(--green);
+      font-weight: 800;
+    }
+    .card {
+      margin-bottom: 13px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: linear-gradient(150deg, rgba(17, 39, 32, .97), rgba(10, 24, 20, .98));
+      box-shadow: 0 12px 30px #00000020;
+    }
+    .balance-card { position: relative; overflow: hidden; }
+    .balance-card::after {
+      position: absolute;
+      top: -65px;
+      right: -70px;
+      width: 190px;
+      height: 190px;
+      border-radius: 50%;
+      background: #38d99c0b;
+      content: "";
+      pointer-events: none;
+    }
+    .balance-row { align-items: flex-end; margin-top: 8px; }
+    .balance {
+      font-size: clamp(30px, 9vw, 39px);
+      font-weight: 850;
+      letter-spacing: -.05em;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+    .coin { color: var(--green); font-size: 13px; font-weight: 800; letter-spacing: .08em; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 9px;
+      border: 1px solid #27513f;
+      border-radius: 999px;
+      background: #11271e;
+      color: #b8e8cf;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 9px var(--green);
+    }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 16px; }
+    .stat {
+      padding: 10px 11px;
+      border: 1px solid #1a372e;
+      border-radius: 12px;
+      background: #091713;
+    }
+    .stat-label { color: var(--muted); font-size: 11px; }
+    .stat-value { margin-top: 3px; font-size: 14px; font-weight: 750; font-variant-numeric: tabular-nums; }
+    .miner-card { padding: 12px 14px 15px; text-align: center; }
+    .fan-wrap {
+      position: relative;
+      display: grid;
+      width: min(72vw, 270px);
+      aspect-ratio: 1;
+      margin: 3px auto 8px;
+      place-items: center;
+      border: 1px solid #1e4938;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle, #112c21 0 48%, #0b1a15 49% 65%, #122b20 66% 68%, #0a1713 69%);
+      box-shadow: inset 0 0 35px #0009, 0 0 36px #28d38b12;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    .fan-wrap::before, .fan-wrap::after {
+      position: absolute;
+      inset: 7%;
+      border: 1px dashed #2d5944;
+      border-radius: 50%;
+      content: "";
+      pointer-events: none;
+    }
+    .fan-wrap::after { inset: 2%; border-style: solid; border-color: #18372b; }
+    .fan-svg { width: 87%; height: 87%; overflow: visible; filter: drop-shadow(0 5px 7px #0009); }
+    .fan-rotor { transform-origin: 100px 100px; animation: spin 5s linear infinite; }
+    .blade { fill: url(#blade); stroke: #88f4be; stroke-opacity: .2; stroke-width: 1; }
+    .hub { fill: url(#hub); stroke: #7cf2b2; stroke-opacity: .72; stroke-width: 2; }
+    .fan-wrap.tapped .fan-rotor { animation-duration: .65s; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .tap-hint { color: var(--muted); font-size: 12px; }
+    .tap-hint strong { color: var(--green); }
+    .section-head { margin-bottom: 11px; }
+    .section-title { font-size: 15px; font-weight: 780; }
+    .chart-card { padding-bottom: 12px; }
+    .chart-value { color: var(--green); font-size: 12px; font-weight: 700; }
+    .chart-wrap { position: relative; height: 120px; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .chart-legend { display: flex; justify-content: space-between; color: #718b7e; font-size: 10px; }
+    .notice {
+      padding: 11px 12px;
+      border: 1px solid #544527;
+      border-radius: 12px;
+      background: #2c2414;
+      color: #e8d5a9;
+      font-size: 12px;
+    }
     .screen { display: none; }
-    .screen.active { display: block; }
+    .screen.active { display: block; animation: arrive .18s ease-out; }
+    @keyframes arrive { from { opacity: .5; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    .level-list { display: grid; gap: 10px; }
+    .level-card { padding: 14px; border: 1px solid var(--line); border-radius: 15px; background: var(--panel); }
+    .level-card.current { border-color: #37885f; box-shadow: inset 0 0 0 1px #37885f44; }
+    .level-rate { margin-top: 7px; color: var(--green); font-size: 13px; font-weight: 750; }
+    .level-desc { margin-top: 3px; color: var(--muted); font-size: 11px; }
+    .btn {
+      width: 100%;
+      margin-top: 11px;
+      padding: 11px 13px;
+      border: 1px solid #39ce8e;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #46e4a4, #22bd7d);
+      color: #062017;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform .12s, filter .12s;
+    }
+    .btn:active { transform: scale(.985); }
+    .btn:disabled { border-color: #274238; background: #15231d; color: #7d9387; cursor: not-allowed; }
+    .btn-secondary { border-color: #28533f; background: #11271e; color: #baf1d1; }
+    .btn-plain { border-color: #273d34; background: #101d18; color: #d3e5da; }
+    .friend-count {
+      display: grid;
+      width: 76px;
+      height: 76px;
+      flex: 0 0 auto;
+      place-items: center;
+      border: 1px solid #286344;
+      border-radius: 50%;
+      background: #10271d;
+      color: var(--green);
+      font-size: 22px;
+      font-weight: 850;
+    }
+    .progress { height: 7px; margin: 13px 0 5px; overflow: hidden; border-radius: 99px; background: #1a2d24; }
+    .progress > span { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #2abf7b, #6bf0ac); transition: width .25s; }
+    .small { font-size: 12px; }
+    .support-box {
+      width: 100%;
+      min-height: 106px;
+      resize: vertical;
+      padding: 11px;
+      border: 1px solid #284439;
+      border-radius: 11px;
+      outline: none;
+      background: #091713;
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+    }
+    .tabbar {
+      position: fixed;
+      z-index: 10;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      max-width: 480px;
+      margin: auto;
+      padding: 8px 5px max(8px, env(safe-area-inset-bottom));
+      border-top: 1px solid #1b382d;
+      background: rgba(8, 20, 16, .96);
+      backdrop-filter: blur(16px);
+    }
+    .tab {
+      display: grid;
+      justify-items: center;
+      gap: 2px;
+      padding: 4px 2px;
+      border: 0;
+      background: none;
+      color: #789084;
+      font-size: 10px;
+      cursor: pointer;
+    }
+    .tab-icon { font-size: 19px; line-height: 1.2; }
+    .tab.active { color: var(--green); }
+    .toast {
+      position: fixed;
+      z-index: 20;
+      right: 18px;
+      bottom: calc(80px + env(safe-area-inset-bottom));
+      left: 18px;
+      max-width: 444px;
+      margin: auto;
+      padding: 11px 14px;
+      border: 1px solid #2b6a4a;
+      border-radius: 12px;
+      background: #10271d;
+      color: #d8ffea;
+      text-align: center;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(7px);
+      transition: .18s;
+    }
+    .toast.show { opacity: 1; transform: none; }
+    .float {
+      position: fixed;
+      z-index: 15;
+      color: var(--green);
+      font-size: 14px;
+      font-weight: 850;
+      pointer-events: none;
+      animation: float-up .75s ease-out forwards;
+    }
+    @keyframes float-up { to { opacity: 0; transform: translateY(-48px) scale(1.08); } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+    }
   </style>
 </head>
 <body>
-</head><body>
-  <div class="row" style="margin-bottom: 10px;">
-    <div style="display:flex;align-items:center;gap:8px;">
-      <div style="width:36px;height:36px;border-radius:50%;background:#101e33;border:1px solid #1b3152;display:flex;align-items:center;justify-content:center;font-weight:800;color:#10b981;" id="avatar-let">G</div>
-@@ -63,7 +64,7 @@
-        <div class="sub" style="margin-bottom:2px;">Баланс</div>
-        <div class="balance"><span id="balance">0.000000</span> <span style="font-size:15px;color:#748b9c;font-weight:600;">GRAM</span></div>
-      </div>
-      <button class="btn btn-out" onclick="requestWithdraw()">💸 Вывод</button>
-      <button class="btn" style="width:auto;margin-top:0;padding:8px 14px;font-size:13px;" onclick="requestWithdraw()">💸 Вывод</button>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">G</div>
+      <div><div class="brand-name">GRAM MINER</div><div class="eyebrow">игровой симулятор</div></div>
     </div>
-  </div>
-
-@@ -88,7 +89,7 @@
-              <path d="M50 50 C34 32, 38 8, 66 10 C64 26, 58 38, 50 50 Z" fill="url(#bladeGrad)" transform="rotate(154.2 50 50)"/>
-              <path d="M50 50 C34 32, 38 8, 66 10 C64 26, 58 38, 50 50 Z" fill="url(#bladeGrad)" transform="rotate(205.6 50 50)"/>
-              <path d="M50 50 C34 32, 38 8, 66 10 C64 26, 58 38, 50 50 Z" fill="url(#bladeGrad)" transform="rotate(257 50 50)"/>
-              <path d="M50 50 C34 32, 38 8, 66 10 C64 26, 58 38, 50 50 Z" fill="url(#bladeGrad)" transform="rotate(308.4 50 50)"/>
-<path d="M50 50 C34 32, 38 8, 66 10 C64 26, 58 38, 50 50 Z" fill="url(#bladeGrad)" transform="rotate(308.4 50 50)"/>
-              <circle cx="50" cy="50" r="16" fill="url(#hubGrad)" stroke="#064e3b" stroke-width="1.5"/>
-              <polygon points="50,41 58,48 50,60 42,48" fill="#064e3b"/>
-              <polygon points="50,43 56,48 50,51 44,48" fill="#10b981"/>
-@@ -99,7 +100,7 @@
+    <div class="profile">
+      <span class="avatar" id="avatar">G</span>
+      <span id="username">Гость</span>
+    </div>
+  </header>
+  <main>
+    <section id="screen-mine" class="screen active">
+      <div class="card balance-card">
+        <div class="row">
+          <span class="eyebrow">Ваш игровой баланс</span>
+          <span class="pill"><i class="live-dot"></i> Майнинг активен</span>
         </div>
-        <div class="chart-col">
-          <div class="row" style="margin-bottom:4px;font-size:11px;"><span class="sub">Воркеры: <b style="color:#fff;">3 660</b></span><span style="color:#34d399;" id="mkeys">1959 MKeys/s</span></div>
-<div class="chart-wrap">
-          <div class="chart-wrap">
-            <canvas id="traffic-chart" width="180" height="86"></canvas>
-            <div class="y-axis"><span>2070</span><span>1932</span><span>1793</span></div>
-          </div>
-@@ -117,7 +118,6 @@
-      <div class="log-list" id="log-list"></div>
-    </div>
-  </div>
-
-  <div id="scr-servers" class="screen">
-    <div class="card"><strong>Игровые серверы (Telegram Stars)</strong><p class="sub" style="margin-top:4px;">Увеличивает пассивный прирост игровых очков и награду за клик.</p></div>
-    <div id="servers-list"></div>
-@@ -131,19 +131,17 @@
-      <button class="btn" onclick="copyRef()">Скопировать ссылку</button>
-    </div>
-    <div class="card">
-      <div class="row"><strong>Условия вывода и бонус</strong><span class="pill pill-em">от 5.00 GRAM</span></div>
-      <div class="row"><strong>Бонус за задания и вывод</strong><span class="pill pill-em">+0.50 GRAM</span></div>
-      <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;font-size:13px;">
-        <div class="row task-row"><span>📢 Подписаться на ТГК</span><span style="color:#34d399;font-weight:700;font-size:12px;cursor:pointer;" id="ch-status" onclick="openChannel()">Перейти →</span></div>
-        <div class="row task-row"><span>📢 Подписаться на ТГК</span><span style="color:#34d399;font-weight:700;font-size:12px;cursor:pointer;" onclick="openChannel()">Перейти →</span></div>
-        <div class="row task-row"><span>👥 Пригласить 15 друзей</span><span class="sub" id="refs-status">0 / 15</span></div>
-        <div class="row task-row"><span>🖥 Сервер (от 150 ⭐, Ур. 2+)</span><span class="sub" id="srv-status">Не выполнено</span></div>
-        <div class="row task-row"><span>💰 Баланс от 5.00 GRAM</span><span class="sub" id="bal-status">0.00 / 5.00</span></div>
-        <div class="row task-row"><span>🖥 Купить сервер (Ур. 2+)</span><span class="sub" id="srv-status">Не выполнено</span></div>
+        <div class="balance-row">
+          <div class="balance" id="balance">0.000000</div>
+          <span class="coin">GRAM</span>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="stat-label">Пассивно в сутки</div><div class="stat-value" id="daily-rate">0.500 GRAM</div></div>
+          <div class="stat"><div class="stat-label">Клик</div><div class="stat-value">+0.000500 GRAM</div></div>
+        </div>
       </div>
-      <button class="btn" onclick="requestWithdraw()">💸 Вывести средства</button>
-      <button class="btn" id="bonus-btn" style="background:#101e33;color:#34d399;border:1px solid #1b3152;" onclick="claimTaskBonus()">Забрать бонус +0.50 GRAM</button>
-      <button class="btn" id="bonus-btn" onclick="claimTaskBonus()">Забрать +0.50 GRAM</button>
-      <button class="btn" style="background:#101e33;color:#34d399;border:1px solid #1b3152;" onclick="requestWithdraw()">💸 Вывести (от 5 GRAM)</button>
-    </div>
-  </div>
-
-  <div id="scr-support" class="screen">
-<div id="scr-support" class="screen">
-    <div class="card">
-      <strong>Поддержка игры</strong>
-      <p class="sub" style="margin-top:6px;">Игровой баланс: <b style="color:#fff;" id="w-bal">0.000000 GRAM</b></p>
-@@ -154,24 +152,22 @@
-
-  <div class="tab-bar">
-    <button class="tab-btn active" onclick="openTab('mine', this)"><span class="tab-icon">⚡</span><span>Майнинг</span></button>
-<button class="tab-btn" onclick="openTab('servers', this)"><span class="tab-icon">🖥</span><span>Серверы</span></button>
-    <button class="tab-btn" onclick="openTab('servers', this)"><span class="tab-icon">🖥</span><span>Серверы</span></button>
-    <button class="tab-btn" onclick="openTab('friends', this)"><span class="tab-icon">👥</span><span>Друзья</span></button>
-    <button class="tab-btn" onclick="openTab('support', this)"><span class="tab-icon">💬</span><span>Поддержка</span></button>
-  </div>
-<script>
-    var ADMIN_USER = 'sueziiu'; // Юзернейм кента (без @) для проверки вывода
-    var CHANNEL_USER = 'sueziiu'; // Юзернейм канала (без @)
+      <div class="card miner-card">
+        <div class="section-head"><span class="section-title">Майнинг-станция</span><span class="pill" id="level-pill">Уровень 1</span></div>
+        <button class="fan-wrap" id="tap-button" type="button" aria-label="Нажмите, чтобы добыть 0.000500 GRAM">
+          <svg class="fan-svg" viewBox="0 0 200 200" role="img" aria-label="Вращающийся семилопастной кулер">
+            <defs>
+              <linearGradient id="blade" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#7fffc0"/><stop offset=".48" stop-color="#31d890"/><stop offset="1" stop-color="#13764e"/>
+              </linearGradient>
+              <radialGradient id="hub"><stop offset="0" stop-color="#9dffd0"/><stop offset=".55" stop-color="#2dcb82"/><stop offset="1" stop-color="#124a32"/></radialGradient>
+            </defs>
+            <g class="fan-rotor">
+              <path class="blade" d="M100 100 C84 79 82 46 98 22 C104 13 116 17 119 27 C128 53 116 79 100 100 Z"/>
+              <path class="blade" d="M100 100 C84 79 82 46 98 22 C104 13 116 17 119 27 C128 53 116 79 100 100 Z" transform="rotate(51.43 100 100)"/>
+              <path class="blade" d="M100 100 C84 79 82 46 98 22 C104 13 116 17 119 27 C128 53 116 79 100 100 Z" transform="rotate(102.86 100 100)"/>
+              <path class="blade" d="M100 100 C84 79 82 46 98 22 C104 13 116 17 119 27 C128 53 116 79 100 100 Z" transform="rotate(154.29 100 100)"/>
+              <path class="blade" d="M100 100 C84 79 82 46 98 22 C104 13 116 17 119 27 C128 53 116 79 100 100 Z" transform="rotate(205.71 100 100)"/>
+              <path class="blade" d="M100 100 C84 79 82 46 98 22 C104 13 116 17 119 27 C128 53 116 79 100 100 Z" transform="rotate(257.14 100 100)"/>
+              <path class="blade" d="M100 100 C84 79 82 46 98 22 C104 13 116 17 119 27 C128 53 116 79 100 100 Z" transform="rotate(308.57 100 100)"/>
+              <circle class="hub" cx="100" cy="100" r="21"/>
+              <circle cx="100" cy="100" r="7" fill="#0b3925"/>
+            </g>
+          </svg>
+        </button>
+        <div class="tap-hint">Нажми на кулер — получи <strong>+0.000500 GRAM</strong></div>
+      </div>
+      <div class="card chart-card">
+        <div class="section-head"><span class="section-title">Рост баланса</span><span class="chart-value" id="chart-total">0.000000</span></div>
+        <div class="chart-wrap"><canvas id="balance-chart" aria-label="График роста баланса"></canvas></div>
+        <div class="chart-legend"><span>История баланса</span><span>Обновляется при добыче</span></div>
+      </div>
+      <div class="notice">Демо-режим: GRAM здесь — игровые очки, не криптовалюта. Данные хранятся только в этом браузере.</div>
+    </section>
+    <section id="screen-servers" class="screen">
+      <div class="card">
+        <div class="section-head"><span class="section-title">Игровые серверы</span><span class="pill">4 уровня</span></div>
+        <p class="muted small">У каждого уровня свой пассивный доход. Выбор уровня здесь демонстрационный: реальные покупки за Telegram Stars требуют подключения бота.</p>
+      </div>
+      <div id="levels" class="level-list"></div>
+    </section>
+    <section id="screen-friends" class="screen">
+      <div class="card">
+        <div class="section-head"><span class="section-title">Друзья и приглашения</span><span class="pill">Цель: 15</span></div>
+        <div class="row" style="justify-content:flex-start;margin-top:15px">
+          <div class="friend-count"><span id="friend-count">0</span></div>
+          <div><strong>Пригласи 15 друзей</strong><div class="muted small" style="margin-top:4px">Счётчик обновит сервер после подтверждённых приглашений.</div></div>
+        </div>
+        <div class="progress"><span id="friend-progress"></span></div>
+        <div class="row muted small"><span>Подтверждено</span><span id="friend-label">0 / 15</span></div>
+        <button class="btn" id="invite-button" type="button">Поделиться приглашением</button>
+      </div>
+      <div class="card">
+        <div class="section-head"><span class="section-title">Условия демо-вывода</span></div>
+        <p class="muted small">В этой автономной версии вывод не подключён. Порог для тестового интерфейса: баланс от 5 GRAM, уровень 2+ и 15 подтверждённых друзей.</p>
+        <button class="btn btn-secondary" id="withdraw-button" type="button">Проверить условия</button>
+      </div>
+    </section>
+    <section id="screen-support" class="screen">
+      <div class="card">
+        <div class="section-head"><span class="section-title">Поддержка</span><span class="pill">На связи</span></div>
+        <p class="muted small" style="margin-bottom:12px">Опишите вопрос — можно скопировать его или открыть Telegram. Контакт поддержки задаётся владельцем при публикации приложения.</p>
+        <textarea class="support-box" id="support-message" aria-label="Сообщение в поддержку">Здравствуйте! Нужна помощь с Gram Miner.</textarea>
+        <button class="btn" id="copy-support" type="button">Скопировать сообщение</button>
+        <button class="btn btn-plain" id="open-support" type="button">Открыть Telegram</button>
+      </div>
+      <div class="card">
+        <div class="section-head"><span class="section-title">Информация</span></div>
+        <p class="muted small">Баланс и уровни — локальная игровая симуляция. Для реальных приглашений, платежей и выплат необходим сервер, Telegram-бот и проверка действий на стороне сервера.</p>
+      </div>
+    </section>
+  </main>
+  <nav class="tabbar" aria-label="Разделы приложения">
+    <button class="tab active" data-tab="mine" type="button"><span class="tab-icon">⚡</span><span>Майнинг</span></button>
+    <button class="tab" data-tab="servers" type="button"><span class="tab-icon">🖥</span><span>Серверы</span></button>
+    <button class="tab" data-tab="friends" type="button"><span class="tab-icon">👥</span><span>Друзья</span></button>
+    <button class="tab" data-tab="support" type="button"><span class="tab-icon">💬</span><span>Поддержка</span></button>
+  </nav>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script>
-    var SUPPORT_USER = '@sueziiu';
-    var CHANNEL_USER = '@sueziiu';
-    var tg = window.Telegram && window.Telegram.WebApp;
-    var tgUser = null;
-
-    if (tg) {
-      tg.expand();
-      tgUser = tg.initDataUnsafe && tg.initDataUnsafe.user;
+    (() => {
+      "use strict";
+      const KEY = "gram-miner-demo-v1";
+      const TAP_REWARD = 0.0005;
+      const SECONDS_PER_DAY = 86400;
+      const DAILY_RATES = [0.5, 1, 1.5, 3];
+      const LEVEL_NAMES = ["Стартовый", "Турбо", "Профи", "Максимум"];
+      const tg = window.Telegram && window.Telegram.WebApp;
+      const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+      const defaultState = { balance: 0, level: 1, clicks: 0, lastAt: Date.now(), history: [0] };
+      let state = loadState();
+      let lastSaved = 0;
+      let toastTimer;
+      if (tg) tg.expand();
       if (tgUser) {
-        document.getElementById('user-name').textContent = tgUser.first_name;
-        document.getElementById('avatar-let').textContent = tgUser.first_name.charAt(0).toUpperCase();
-        document.getElementById('user-handle').textContent = tgUser.username ? '@' + tgUser.username : 'ID: ' + tgUser.id;
-        document.getElementById('ref-link').textContent = 'https://t.me_' + tgUser.id;
-      var u = tg.initDataUnsafe && tg.initDataUnsafe.user;
-      if (u) {
-        document.getElementById('user-name').textContent = u.first_name;
-        document.getElementById('avatar-let').textContent = u.first_name.charAt(0).toUpperCase();
-        document.getElementById('user-handle').textContent = u.username ? '@' + u.username : '';
-        document.getElementById('ref-link').textContent = 'https://t.me' + u.id;
+        document.getElementById("username").textContent = tgUser.username ? "@" + tgUser.username : tgUser.first_name || "Игрок";
+        document.getElementById("avatar").textContent = (tgUser.first_name || "G").charAt(0).toUpperCase();
       }
-    }
-
-@@ -182,13 +178,9 @@
-      { lvl: 4, name: '8 vCPU / 16 GB · Xeon Gold', day: 7.56, tap: 0.000800, stars: 600, ghs: '1.10 TH/s', inv: 'https://t.me' },
-      { lvl: 5, name: '16 vCPU / 64 GB · Cluster Max', day: 22.68, tap: 0.002000, stars: 1200, ghs: '3.40 TH/s', inv: 'https://t.me' }
-    ];
-
-    var currentLvl = 1, boostMult = 1, balance = 0, clicks = 0, logCount = 0;
-    var refCount = parseInt(localStorage.getItem('gram_refs_v19') || '0', 10);
-    var channelClicked = localStorage.getItem('gram_ch_v19') === '1';
-    var bonusClaimed = localStorage.getItem('gram_bonus_v19') === '1';
-    var saved = JSON.parse(localStorage.getItem('gram_miner_v19') || 'null');
-
-    if (saved) {
-      currentLvl = saved.lvl || 1;
-      balance = saved.bal || 0;
-@@ -222,8 +214,7 @@
-      l.classList.toggle('expanded');
-      b.textContent = l.classList.contains('expanded') ? 'Свернуть ▴' : 'Развернуть ▾';
-    }
-
-    function openTab(n, btn) {
-function openTab(n, btn) {
-      document.querySelectorAll('.screen').forEach(function(s) { s.classList.remove('active'); });
-      document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
-      document.getElementById('scr-' + n).classList.add('active');
-@@ -232,55 +223,33 @@
-      if (n === 'friends') updateTasksUI();
-      if (n === 'support') document.getElementById('w-bal').textContent = balance.toFixed(6) + ' GRAM';
-    }
-function updateTasksUI() {
-
-    function updateTasksUI() {
-      var srvEl = document.getElementById('srv-status');
-      var refEl = document.getElementById('refs-status');
-      var balEl = document.getElementById('bal-status');
-      var chEl = document.getElementById('ch-status');
-      var btnEl = document.getElementById('bonus-btn');
-
-      if (srvEl) srvEl.textContent = currentLvl >= 2 ? '✅ Куплен (Ур. ' + currentLvl + ')' : '❌ Нужен Ур. 2 (150 ⭐)';
-      if (refEl) refEl.textContent = (refCount >= 15 ? '✅ ' : '') + refCount + ' / 15';
-      if (balEl) balEl.textContent = (balance >= 5 ? '✅ ' : '') + balance.toFixed(2) + ' / 5.00';
-      if (chEl && channelClicked) chEl.textContent = '✅ Открыт (проверить)';
-      if (srvEl) srvEl.textContent = currentLvl >= 2 ? '✅ Выполнено' : '⏳ Ур. ' + currentLvl + '/2';
-      if (btnEl && bonusClaimed) {
-        btnEl.disabled = true;
-        btnEl.textContent = 'Бонус +0.50 GRAM получен ✅';
+      function loadState() {
+        const raw = localStorage.getItem(KEY);
+        if (!raw) return { ...defaultState };
+        try {
+          const saved = JSON.parse(raw);
+          return {
+            balance: Number.isFinite(saved.balance) && saved.balance >= 0 ? saved.balance : 0,
+            level: Number.isInteger(saved.level) && saved.level >= 1 && saved.level <= 4 ? saved.level : 1,
+            clicks: Number.isInteger(saved.clicks) && saved.clicks >= 0 ? saved.clicks : 0,
+            lastAt: Number.isFinite(saved.lastAt) && saved.lastAt > 0 ? saved.lastAt : Date.now(),
+            history: Array.isArray(saved.history) ? saved.history.filter(Number.isFinite).slice(-36) : [0]
+          };
+        } catch (error) {
+          console.error("Could not read saved game state", error);
+          return { ...defaultState };
+        }
       }
-    }
-
-    function requestWithdraw() {
-      updateTasksUI();
-      var errors = [];
-      if (balance < 5) errors.push('• Баланс от 5.00 GRAM (сейчас ' + balance.toFixed(2) + ')');
-      if (refCount < 15) errors.push('• Минимум 15 рефералов (сейчас ' + refCount + ' / 15)');
-      if (currentLvl < 2) errors.push('• Купить сервер за 150 ⭐ (Ур. 2+)');
-      if (!channelClicked) errors.push('• Подписаться на канал @' + CHANNEL_USER);
-
-      if (errors.length > 0) {
-        alert('❌ Условия для вывода не выполнены:\n\n' + errors.join('\n'));
-      if (balance < 5 || currentLvl < 2) {
-        alert('Для вывода нужно:\n• Баланс от 5.000000 GRAM (сейчас: ' + balance.toFixed(6) + ')\n• Сервер за 150 ⭐ (Ур. 2+, сейчас: Ур. ' + currentLvl + ')\n• 15 рефералов и подписка на канал ' + CHANNEL_USER);
-        return;
+      function saveState() {
+        state.lastAt = Date.now();
+        localStorage.setItem(KEY, JSON.stringify(state));
+        lastSaved = state.lastAt;
       }
-
-      var uName = tgUser ? (tgUser.username ? '@' + tgUser.username : tgUser.first_name) : 'Неизвестно';
-      var uId = tgUser ? tgUser.id : 'Нет ID';
-      var srvInfo = servers[currentLvl - 1].name + ' (Ур. ' + currentLvl + ')';
-
-      var msg = '💸 Заявка на вывод GRAM\n\n' +
-                '👤 Игрок: ' + uName + ' (ID: ' + uId + ')\n' +
-                '💰 Баланс: ' + balance.toFixed(6) + ' GRAM\n' +
-                '👥 Рефералов: ' + refCount + ' / 15\n' +
-                '🖥 Сервер: ' + srvInfo + '\n' +
-                '📢 Канал @' + CHANNEL_USER + ': проверь подписку';
-
-      var link = 'https://t.me' + ADMIN_USER + '?text=' + encodeURIComponent(msg);
-      var u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
-      var who = u ? ((u.username ? '@' + u.username : u.first_name) + ' (ID: ' + u.id + ')') : 'Игрок';
-      var text = 'Заявка на вывод GRAM:\nИгрок: ' + who + '\nБаланс: ' + balance.toFixed(6) + ' GRAM\nСервер: Ур. ' + currentLvl + '\nПроверь подписку на ' + CHANNEL_USER + ' и 15 рефералов.';
-      var link = 'https://t.me' + SUPPORT_USER.replace('@', '') + '?text=' + encodeURIComponent(text);
-      if (tg && tg.openTelegramLink) tg.openTelegramLink(link);
-      else window.open(link, '_blank');
-    }
-
-    function claimTaskBonus() {
-      if (bonusClaimed) return;
-      if (currentLvl < 2  refCount < 15  !channelClicked) {
-      if (currentLvl < 2) {
-        alert('Выполните условия: подписка на ТГК, 15 друзей и покупка сервера (Ур. 2+).');
-        return;
+      function addHistoryPoint() {
+        const last = state.history[state.history.length - 1];
+        if (last !== state.balance) state.history.push(state.balance);
+        if (state.history.length > 36) state.history.splice(0, state.history.length - 36);
       }
-@@ -294,16 +263,13 @@
-    }
-
-    function openSupport() {
-      var link = 'https://t.me' + ADMIN_USER;
-      var link = 'https://t.me' + SUPPORT_USER.replace('@', '');
-      if (tg && tg.openTelegramLink) tg.openTelegramLink(link);
-      else window.open(link, '_blank');
-    }
-
-    function openChannel() {
-      channelClicked = true;
-      localStorage.setItem('gram_ch_v19', '1');
-      updateTasksUI();
-      var link = 'https://t.me' + CHANNEL_USER;
-      var link = 'https://t.me' + CHANNEL_USER.replace('@', '');
-      if (tg && tg.openTelegramLink) tg.openTelegramLink(link);
-      else window.open(link, '_blank');
-    }
-@@ -319,10 +285,11 @@
-          '<button class="btn" ' + (ok ? 'disabled' : '') + ' onclick="buyStars(' + s.lvl + ')">' + txt + '</button></div>';
-      });
-    }
-function buyStars(lvl) {
-
-    function buyStars(lvl) {
-      var s = servers[lvl - 1];
-      if (!s  !s.inv  s.inv === 'https://t.me') {
-        alert('Оплата ' + s.stars + ' ⭐️: вставьте рабочую ссылку invoiceUrl от вашего бота в массив servers.');
-      if (!s || !s.inv) {
-        alert('Оплата ' + s.stars + ' ⭐️: подключите ссылку invoiceUrl от вашего бота.');
-        return;
+      function accrue() {
+        const now = Date.now();
+        const elapsed = Math.max(0, now - state.lastAt);
+        if (elapsed > 0) {
+          state.balance += DAILY_RATES[state.level - 1] * elapsed / (SECONDS_PER_DAY * 1000);
+          state.lastAt = now;
+          addHistoryPoint();
+        }
+        render();
+        if (now - lastSaved > 5000) saveState();
       }
-      if (tg && tg.openInvoice) {
-@@ -339,8 +306,7 @@
+      function render() {
+        const daily = DAILY_RATES[state.level - 1];
+        document.getElementById("balance").textContent = state.balance.toFixed(6);
+        document.getElementById("chart-total").textContent = state.balance.toFixed(6) + " GRAM";
+        document.getElementById("daily-rate").textContent = daily.toFixed(3) + " GRAM";
+        document.getElementById("level-pill").textContent = "Уровень " + state.level;
+        renderLevels();
+        drawChart();
+      }
+      function renderLevels() {
+        const container = document.getElementById("levels");
+        container.innerHTML = "";
+        DAILY_RATES.forEach((rate, index) => {
+          const level = index + 1;
+          const card = document.createElement("article");
+          card.className = "level-card" + (state.level === level ? " current" : "");
+          const head = document.createElement("div");
+          head.className = "level-head";
+          const title = document.createElement("strong");
+          title.textContent = "Уровень " + level + " · " + LEVEL_NAMES[index];
+          const badge = document.createElement("span");
+          badge.className = "pill";
+          badge.textContent = state.level === level ? "Активен" : "Демо";
+          head.append(title, badge);
+          const daily = document.createElement("div");
+          daily.className = "level-rate";
+          daily.textContent = rate.toFixed(3) + " GRAM в сутки";
+          const description = document.createElement("div");
+          description.className = "level-desc";
+          description.textContent = "Пассивное начисление продолжается, пока приложение закрыто.";
+          const button = document.createElement("button");
+          button.className = "btn " + (state.level === level ? "btn-plain" : "btn-secondary");
+          button.type = "button";
+          button.textContent = state.level === level ? "Текущий уровень" : "Выбрать уровень";
+          button.disabled = state.level === level;
+          button.addEventListener("click", () => {
+            accrue();
+            state.level = level;
+            saveState();
+            render();
+            showToast("Выбран уровень " + level + ". Начисление: " + rate.toFixed(3) + " GRAM/сутки");
+          });
+          card.append(head, daily, description, button);
+          container.append(card);
         });
       }
-    }
-
-    function copyRef() {
-function copyRef() {
-      var t = document.getElementById('ref-link').textContent;
-      if (navigator.clipboard) navigator.clipboard.writeText(t);
-      alert('Скопировано: ' + t);
-@@ -373,3 +339,36 @@
-    }
-
-    function addLog(hit, amt) {
-      var l = document.getElementById('log-list'), d = document.createElement('div');
-      var h = 'EQ' + Math.random().toString(36).substring(2, 9).toUpperCase() + '...Y0';
-      if (hit) {
-        logCount++;
-        document.getElementById('log-count').textContent = logCount;
-        document.getElementById('hit-badge').textContent = logCount;
-        d.className = 'log-item log-hit';
-        d.innerHTML = '<span>✓ ' + h + '</span><span>+' + amt.toFixed(6) + ' GRAM</span>';
-      } else {
-        d.className = 'log-item';
-        d.innerHTML = '<span>' + h + '</span><span>0.00</span>';
+      function drawChart() {
+        const canvas = document.getElementById("balance-chart");
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+        const ctx = canvas.getContext("2d");
+        ctx.scale(dpr, dpr);
+        const width = rect.width, height = rect.height;
+        const values = state.history.length ? state.history.slice(-36) : [state.balance];
+        if (values[values.length - 1] !== state.balance) values.push(state.balance);
+        while (values.length < 2) values.unshift(0);
+        const min = Math.min(0, ...values);
+        const max = Math.max(...values, 0.000001);
+        const range = Math.max(max - min, 0.000001);
+        const points = values.map((value, index) => ({
+          x: 3 + index * (width - 6) / (values.length - 1),
+          y: height - 9 - ((value - min) / range) * (height - 21)
+        }));
+        ctx.strokeStyle = "#203b30";
+        ctx.lineWidth = 1;
+        for (let i = 1; i <= 3; i++) {
+          const y = i * height / 4;
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+        }
+        const fill = ctx.createLinearGradient(0, 0, 0, height);
+        fill.addColorStop(0, "rgba(66,230,164,.25)");
+        fill.addColorStop(1, "rgba(66,230,164,0)");
+        ctx.beginPath();
+        ctx.moveTo(points[0].x, height);
+        points.forEach(point => ctx.lineTo(point.x, point.y));
+        ctx.lineTo(points[points.length - 1].x, height);
+        ctx.closePath();
+        ctx.fillStyle = fill; ctx.fill();
+        ctx.beginPath();
+        points.forEach((point, index) => index ? ctx.lineTo(point.x, point.y) : ctx.moveTo(point.x, point.y));
+        ctx.strokeStyle = "#42e6a4"; ctx.lineWidth = 2.5; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.stroke();
+        const last = points[points.length - 1];
+        ctx.beginPath(); ctx.arc(last.x, last.y, 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#a8ffd2"; ctx.fill();
       }
-      l.insertBefore(d, l.firstChild);
-      if (l.children.length > 25) l.removeChild(l.lastChild);
-    }
-
-    function updateStats(sp) {
-      document.getElementById('balance').textContent = balance.toFixed(6);
-      document.getElementById('per-hour').textContent = (sp * 3600).toFixed(4);
-      document.getElementById('per-day').textContent = (sp * 86400).toFixed(2);
-    }
-
-    var lastTap = 0;
-    function doTap(e) {
-      if (e && e.preventDefault) e.preventDefault();
-      var now = Date.now();
-      if (now - lastTap < 40) return;
-      lastTap = now;
-      var r = getTap();
-      balance += r; clicks++;
-      blades.style.animationDuration = '0.3s';
-      spawnFloat(e, r);
-      if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+      function showToast(message) {
+        const toast = document.getElementById("toast");
+        toast.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 2300);
+      }
+      function tap(event) {
+        const now = Date.now();
+        const elapsed = Math.max(0, now - state.lastAt);
+        state.balance += DAILY_RATES[state.level - 1] * elapsed / (SECONDS_PER_DAY * 1000);
+        state.lastAt = now;
+        state.balance += TAP_REWARD;
+        state.clicks += 1;
+        addHistoryPoint();
+        saveState();
+        render();
+        const fan = document.getElementById("tap-button");
+        fan.classList.remove("tapped");
+        void fan.offsetWidth;
+        fan.classList.add("tapped");
+        const floating = document.createElement("span");
+        floating.className = "float";
+        floating.textContent = "+0.000500";
+        floating.style.left = Math.min(window.innerWidth - 110, Math.max(12, event.clientX - 42)) + "px";
+        floating.style.top = Math.max(12, event.clientY - 15) + "px";
+        document.body.append(floating);
+        floating.addEventListener("animationend", () => floating.remove(), { once: true });
+        if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("light");
+      }
+      document.getElementById("tap-button").addEventListener("click", tap);
+      document.querySelectorAll(".tab").forEach(button => {
+        button.addEventListener("click", () => {
+          document.querySelectorAll(".tab").forEach(tab => tab.classList.toggle("active", tab === button));
+          document.querySelectorAll(".screen").forEach(screen => screen.classList.toggle("active", screen.id === "screen-" + button.dataset.tab));
+          if (button.dataset.tab === "mine") drawChart();
+        });
+      });
+      document.getElementById("invite-button").addEventListener("click", async () => {
+        const userId = tgUser && tgUser.id;
+        const baseUrl = location.href.split("?")[0];
+        if (!userId || location.protocol === "file:") {
+          showToast("Для настоящих приглашений опубликуйте мини-приложение и подключите Telegram-бота.");
+          return;
+        }
+        const invite = baseUrl + "?ref=" + encodeURIComponent(userId);
+        const shareUrl = "https://t.me/share/url?url=" + encodeURIComponent(invite) + "&text=" + encodeURIComponent("Заходи в Gram Miner!");
+        if (tg && tg.openTelegramLink) tg.openTelegramLink(shareUrl);
+        else if (navigator.share) await navigator.share({ title: "Gram Miner", text: "Заходи в Gram Miner!", url: invite });
+        else {
+          await navigator.clipboard.writeText(invite);
+          showToast("Ссылка скопирована");
+        }
+      });
+      document.getElementById("withdraw-button").addEventListener("click", () => {
+        const unmet = [];
+        if (state.balance < 5) unmet.push("баланс от 5 GRAM");
+        if (state.level < 2) unmet.push("уровень 2+");
+        unmet.push("15 подтверждённых друзей (сервер не подключён)");
+        showToast("Демо-вывод недоступен: " + unmet.join(", ") + ".");
+      });
+      document.getElementById("copy-support").addEventListener("click", async () => {
+        await navigator.clipboard.writeText(document.getElementById("support-message").value);
+        showToast("Сообщение скопировано");
+      });
+      document.getElementById("open-support").addEventListener("click", () => {
+        const text = document.getElementById("support-message").value;
+        const link = "https://t.me/sueziiu?text=" + encodeURIComponent(text);
+        if (tg && tg.openTelegramLink) tg.openTelegramLink(link);
+        else window.open(link, "_blank", "noopener,noreferrer");
+      });
+      window.addEventListener("resize", drawChart);
+      window.addEventListener("pagehide", saveState);
+      accrue();
+      setInterval(accrue, 1000);
+    })();
+  </script>
+</body>
+</html>
