@@ -13,11 +13,13 @@ Requires Node.js 18 or newer. No npm packages are required.
 Example:
 
 ```sh
+HOST='0.0.0.0' \
+PORT='8080' \
 BOT_TOKEN='your-token' \
 BOT_USERNAME='your_bot_username' \
 WEBAPP_URL='https://miner.example.com/' \
 ADMIN_IDS='123456789' \
-node bot-server.js
+npm start
 ```
 
 Keep the bot token out of Git and back up `gram-miner-data.json`. Run one server instance so bot updates and account changes share the same data file.
