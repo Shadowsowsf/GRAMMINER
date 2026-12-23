@@ -16,6 +16,10 @@ const HOST = process.env.HOST || "0.0.0.0";
 const PORT = Number(process.env.PORT || 3000);
 const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, "gram-miner-data.json");
 const TAP_REWARD = 0.00000050;
+const TAP_COOLDOWN_MS = 1_000;
+const TAP_WINDOW_MS = 60_000;
+const MAX_TAPS_PER_WINDOW = 60;
+const TAP_LOCKOUTS_MS = [3_000, 15_000, 60_000];
 const DAILY_RATES = [0.25, 0.5, 1, 3];
 const LEVEL_PRICES = [0, 150, 600, 1200];
 const INVOICE_TTL = 30 * 60 * 1000;
@@ -64,16 +68,67 @@ function getAccount(userId) {
       balance: 0,
       clicks: 0,
       lastAt: Date.now(),
-      lastTapAt: 0
+      lastTapAt: 0,
+      tapHistory: [],
+      tapViolations: 0,
+      lastTapViolationAt: 0,
+      tapBlockedUntil: 0
     };
   }
   const account = store.accounts[key];
   account.lastTapAt ||= 0;
+  account.tapHistory = Array.isArray(account.tapHistory)
+    ? account.tapHistory.filter(Number.isFinite).slice(-MAX_TAPS_PER_WINDOW)
+    : [];
+  account.tapViolations = Number.isSafeInteger(account.tapViolations) && account.tapViolations > 0
+    ? account.tapViolations
+    : 0;
+  account.lastTapViolationAt ||= 0;
+  account.tapBlockedUntil ||= 0;
   const now = Date.now();
   const elapsed = Math.max(0, now - account.lastAt);
   account.balance += dailyRate(account.level) * elapsed / 86_400_000;
   account.lastAt = now;
   return account;
+}
+
+function registerTap(account, now) {
+  if (account.tapBlockedUntil > now) {
+    return {
+      retryAfterMs: account.tapBlockedUntil - now,
+      error: "Слишком частые клики. Аккаунт временно заблокирован."
+    };
+  }
+
+  account.tapHistory = account.tapHistory.filter(timestamp =>
+    timestamp > now - TAP_WINDOW_MS && timestamp <= now
+  );
+  if (account.tapHistory.length >= MAX_TAPS_PER_WINDOW) {
+    return {
+      retryAfterMs: account.tapHistory[0] + TAP_WINDOW_MS - now,
+      error: "Достигнут лимит: не более 60 кликов в минуту."
+    };
+  }
+
+  if (account.lastTapAt && now - account.lastTapAt < TAP_COOLDOWN_MS) {
+    if (now - account.lastTapViolationAt > TAP_WINDOW_MS) {
+      account.tapViolations = 0;
+    }
+    account.tapViolations += 1;
+    account.lastTapViolationAt = now;
+    const lockout = TAP_LOCKOUTS_MS[
+      Math.min(account.tapViolations - 1, TAP_LOCKOUTS_MS.length - 1)
+    ];
+    account.tapBlockedUntil = now + lockout;
+    return {
+      retryAfterMs: lockout,
+      error: "Слишком частые клики. Подожди перед следующей попыткой."
+    };
+  }
+
+  account.lastTapAt = now;
+  account.tapHistory.push(now);
+  return null;
 }
 
 function referralCount(userId) {
@@ -163,11 +218,12 @@ async function telegram(method, params) {
   return result.result;
 }
 
-function sendJson(response, status, value) {
+function sendJson(response, status, value, extraHeaders = {}) {
   response.writeHead(status, {
     "content-type": "application/json; charset=utf-8",
     "cache-control": "no-store",
-    "x-content-type-options": "nosniff"
+    "x-content-type-options": "nosniff",
+    ...extraHeaders
   });
   response.end(JSON.stringify(value));
 }
@@ -204,11 +260,16 @@ async function handleApi(request, response, pathname) {
     if (request.method === "POST" && pathname === "/api/tap") {
       const account = getAccount(user.id);
       const now = Date.now();
-      if (now - account.lastTapAt < 40) {
+      const tapError = registerTap(account, now);
+      if (tapError) {
         persist();
-        return sendJson(response, 429, { error: "Слишком быстрый тап. Попробуй ещё раз." });
+        return sendJson(
+          response,
+          429,
+          { error: tapError.error, retryAfterMs: tapError.retryAfterMs },
+          { "retry-after": String(Math.ceil(tapError.retryAfterMs / 1_000)) }
+        );
       }
-      account.lastTapAt = now;
       account.balance += TAP_REWARD;
       account.clicks += 1;
       persist();
@@ -589,4 +650,11 @@ if (require.main === module) {
   pollBot();
 }
 
-module.exports = { createServer, verifyInitData, getAccount, publicAccount, handleUpdate };
+module.exports = {
+  createServer,
+  verifyInitData,
+  getAccount,
+  publicAccount,
+  handleUpdate,
+  registerTap
+};

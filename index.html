@@ -683,7 +683,10 @@
 
       function tap(event) {
         const now = Date.now();
-        if (now - lastTapAt < 40) return;
+        if (now - lastTapAt < 1000) {
+          showToast("Лимит: один клик в секунду.");
+          return;
+        }
         lastTapAt = now;
         if (telegramMode) {
           if (!serverConnected) {

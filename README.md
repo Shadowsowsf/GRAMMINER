@@ -4,6 +4,8 @@ Telegram Mini App and bot backend. The Node server serves `index.html` and the `
 
 Current game rates: level 1 earns 0.25 GRAM/day, level 2 earns 0.50 GRAM/day, and each tap earns 0.00000050 GRAM. The app displays balances to eight decimal places.
 
+Tap rewards are rate-limited on the server to one tap per second and 60 taps per rolling minute. Repeated rapid requests trigger escalating temporary lockouts; the browser-side cooldown is only a convenience, not the security boundary.
+
 ## Run
 
 Requires Node.js 18 or newer. No npm packages are required.
@@ -25,6 +27,8 @@ npm start
 ```
 
 Keep the bot token out of Git and back up `gram-miner-data.json`. Run one server instance so bot updates and account changes share the same data file.
+
+Run the built-in checks with `npm test`.
 
 ## Bot commands
 
