@@ -15,8 +15,8 @@ const ADMIN_IDS = new Set((process.env.ADMIN_IDS || "")
 const HOST = process.env.HOST || "0.0.0.0";
 const PORT = Number(process.env.PORT || 3000);
 const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, "gram-miner-data.json");
-const TAP_REWARD = 0.00005;
-const DAILY_RATES = [0.5, 0.5, 1, 3];
+const TAP_REWARD = 0.00000050;
+const DAILY_RATES = [0.25, 0.5, 1, 3];
 const LEVEL_PRICES = [0, 150, 600, 1200];
 const INVOICE_TTL = 30 * 60 * 1000;
 const MIN_WITHDRAWAL = 5;
@@ -299,7 +299,7 @@ async function handleApi(request, response, pathname) {
         telegram("sendMessage", {
           chat_id: adminId,
           text: "Заявка на вывод #" + id + "\nИгрок: " + user.id + "\nСумма: " +
-            amount.toFixed(6) + " GRAM\nКошелёк: " + walletAddress +
+            amount.toFixed(8) + " GRAM\nКошелёк: " + walletAddress +
             "\nОтметь выплату: /paid " + id + " TX_HASH"
         }).catch(error => console.error("Could not notify admin about withdrawal #" + id, error));
       }
@@ -468,7 +468,7 @@ async function handleUpdate(update) {
       .sort((a, b) => a.id - b.id)
       .slice(0, 20);
     const text = pending.length
-      ? pending.map(item => "#" + item.id + " · " + item.amount.toFixed(6) + " GRAM · игрок " +
+      ? pending.map(item => "#" + item.id + " · " + item.amount.toFixed(8) + " GRAM · игрок " +
           item.userId + "\nКошелёк: " + item.walletAddress).join("\n\n")
       : "Ожидающих заявок нет.";
     await telegram("sendMessage", { chat_id: message.chat.id, text });

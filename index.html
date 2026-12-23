@@ -323,14 +323,14 @@
           <span class="coin">GRAM</span>
         </div>
         <div class="stats">
-          <div class="stat"><div class="stat-label">Пассивно в сутки</div><div class="stat-value" id="daily-rate">0.500 GRAM</div></div>
-          <div class="stat"><div class="stat-label">Клик</div><div class="stat-value">+0.000050 GRAM</div></div>
+          <div class="stat"><div class="stat-label">Пассивно в сутки</div><div class="stat-value" id="daily-rate">0.250 GRAM</div></div>
+          <div class="stat"><div class="stat-label">Клик</div><div class="stat-value">+0.00000050 GRAM</div></div>
         </div>
       </div>
 
       <div class="card miner-card">
         <div class="section-head"><span class="section-title">Майнинг-станция</span><span class="pill" id="level-pill">Уровень 1</span></div>
-        <button class="fan-wrap" id="tap-button" type="button" aria-label="Нажмите, чтобы добыть 0.000050 GRAM">
+        <button class="fan-wrap" id="tap-button" type="button" aria-label="Нажмите, чтобы добыть 0.00000050 GRAM">
           <svg class="fan-svg" viewBox="0 0 200 200" role="img" aria-label="Вращающийся семилопастной кулер">
             <defs>
               <linearGradient id="blade" x1="0" y1="0" x2="1" y2="1">
@@ -351,7 +351,7 @@
             </g>
           </svg>
         </button>
-        <div class="tap-hint">Нажми на кулер — получи <strong>+0.000050 GRAM</strong></div>
+        <div class="tap-hint">Нажми на кулер — получи <strong>+0.00000050 GRAM</strong></div>
       </div>
 
       <div class="card chart-card">
@@ -417,9 +417,9 @@
     (() => {
       "use strict";
       const KEY = "gram-miner-offline-v1";
-      const TAP_REWARD = 0.00005;
+      const TAP_REWARD = 0.00000050;
       const SECONDS_PER_DAY = 86400;
-      const DAILY_RATES = [0.5, 0.5, 1, 3];
+      const DAILY_RATES = [0.25, 0.5, 1, 3];
       const LEVEL_PRICES = [0, 150, 600, 1200];
       const LEVEL_NAMES = ["Стартовый", "Турбо", "Профи", "Максимум"];
       const tg = window.Telegram && window.Telegram.WebApp;
@@ -555,9 +555,9 @@
 
       function render() {
         const daily = DAILY_RATES[state.level - 1];
-        document.getElementById("balance").textContent = state.balance.toFixed(6);
-        document.getElementById("chart-total").textContent = state.balance.toFixed(6) + " GRAM";
-        document.getElementById("daily-rate").textContent = daily.toFixed(state.level === 1 ? 2 : 3) + " GRAM";
+        document.getElementById("balance").textContent = state.balance.toFixed(8);
+        document.getElementById("chart-total").textContent = state.balance.toFixed(8) + " GRAM";
+        document.getElementById("daily-rate").textContent = daily.toFixed(state.level <= 2 ? 2 : 3) + " GRAM";
         document.getElementById("level-pill").textContent = "Уровень " + state.level;
         const referrals = Math.max(0, state.referrals || 0);
         document.getElementById("friend-count").textContent = referrals;
@@ -567,7 +567,7 @@
         const withdrawalButton = document.getElementById("withdraw-button");
         if (state.withdrawal) {
           withdrawalStatus.textContent = "Заявка #" + state.withdrawal.id + " на " +
-            Number(state.withdrawal.amount).toFixed(6) + " GRAM ожидает выплаты.";
+            Number(state.withdrawal.amount).toFixed(8) + " GRAM ожидает выплаты.";
           withdrawalButton.disabled = true;
           withdrawalButton.textContent = "Заявка отправлена";
         } else {
@@ -596,7 +596,7 @@
           head.append(title, badge);
           const daily = document.createElement("div");
           daily.className = "level-rate";
-          daily.textContent = rate.toFixed(level === 1 ? 2 : 3) + " GRAM в сутки";
+          daily.textContent = rate.toFixed(level <= 2 ? 2 : 3) + " GRAM в сутки";
           const price = document.createElement("div");
           price.className = "level-desc";
           price.textContent = level === 1 ? "Бесплатный старт" : LEVEL_PRICES[index] + " ⭐ Telegram Stars";
@@ -673,7 +673,7 @@
         fan.classList.add("tapped");
         const floating = document.createElement("span");
         floating.className = "float";
-        floating.textContent = "+0.000050";
+        floating.textContent = "+0.00000050";
         floating.style.left = Math.min(window.innerWidth - 110, Math.max(12, event.clientX - 42)) + "px";
         floating.style.top = Math.max(12, event.clientY - 15) + "px";
         document.body.append(floating);

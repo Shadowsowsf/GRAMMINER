@@ -2,6 +2,8 @@
 
 Telegram Mini App and bot backend. The Node server serves `index.html` and the `/api` endpoints from the same HTTPS origin; GitHub Pages alone cannot run the bot or payment API.
 
+Current game rates: level 1 earns 0.25 GRAM/day, level 2 earns 0.50 GRAM/day, and each tap earns 0.00000050 GRAM. The app displays balances to eight decimal places.
+
 ## Run
 
 Requires Node.js 18 or newer. No npm packages are required.
